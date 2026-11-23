@@ -72,8 +72,6 @@ $(document).ready(function() {
 
 // Validates BIP39 implementation, crypto support, and address derivation for multiple cryptocurrencies
 function test_bip39() {
-    const start_time = typeof performance !== "undefined" ? performance.now() : Date.now();
-
     // Test 1: Core BIP39 compatibility (includes crypto_api, bigint, secp256k1, seed, derivation)
     const bip39_results = Bip39Utils.test_bip39_compatibility();
     if (!bip39_results.compatible) {
@@ -986,6 +984,7 @@ function seed_callback() {
     } else {
         notify(tl("backupasap"));
     }
+    glob_let.phrasearray = null;
     hide_seed_panel();
 }
 

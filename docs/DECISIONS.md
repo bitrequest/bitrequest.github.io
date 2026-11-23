@@ -313,9 +313,9 @@ provider (`init_fiat_history`) but used first as the *crypto* provider.
 
 **Timestamp unit invariant:** every provider parser and the transaction
 timestamp (`transactiontime`) must be in **milliseconds**.
-`normalize_timestamp` and `to_ts` (in `core.js`) both return ms; the inline
-`+60000` nudges in the coincodex/coingecko parsers are ms. `match_price_timestamps`
-compares provider timestamps against the transaction time with a bare `>`,
+`normalize_timestamp` and `to_ts` (in `core.js`) both return ms; the `+ 60000`
+one-minute compensation in `match_price_timestamps` is ms. That function
+compares provider timestamps (plus the minute) against the transaction time with a bare `>`,
 so if any one parser ever returns seconds, that provider silently always- or
 never-matches while the other four mask it. Verified consistent as of the
 Sep 2026 audit — re-check this invariant when adding a provider.
@@ -373,7 +373,8 @@ status branch — reconcile the wiki wording if it reads as more than that.)
 
 ### Two separate match loops — intentional, not accidental duplication
 
-`validate_payment_amounts` (crypto-denominated requests, flat 3% margin)
+`validate_payment_amounts` (0.5% margin for crypto-denominated requests, 3% or
+10¢ for fiat-denominated ones, whichever is more lenient)
 and `fetch_crypto_rates` (fiat-denominated requests, absolute+proportional
 margin) run near-identical accumulate-reverse-compare-trim loops. They look
 like copy-paste but serve different denomination models and carry different

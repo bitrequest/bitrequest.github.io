@@ -107,7 +107,6 @@ function edit_rpcnode() {
         if (is_xmr) {
             fetch_xmr_nodes(node_url, predefined_nodes, custom_nodes);
             const current_lws = item_data.lws_selected,
-                lws_name = current_lws.name,
                 lws_url = current_lws.url,
                 lws_trunc = escape_attr(truncate_middle(lws_url)),
                 lws_html = "<div id='lws_toggle' class='linkcolor'>Monero-lws</div>\

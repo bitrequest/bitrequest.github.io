@@ -341,7 +341,12 @@ function br_set_local(pref, dat, str) {
         return;
     }
     const storage_data = str ? JSON.stringify(dat) : String(dat);
-    localStorage.setItem("bitrequest_" + pref, storage_data);
+    try {
+        localStorage.setItem("bitrequest_" + pref, storage_data);
+    } catch (e) {
+        console.warn("br_set_local: unable to store key '" + pref + "'", e);
+        topnotify(tl("error") + " localStorage");
+    }
 }
 
 // Retrieves and optionally parses JSON data from localStorage with 'bitrequest_' prefix

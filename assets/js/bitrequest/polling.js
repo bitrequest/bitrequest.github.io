@@ -718,7 +718,7 @@ function validate_confirmations(tx_data, direct, ln) {
                 status_header = status_panel.find("h2"),
                 tx_status = tx_data.status;
             if (tx_status && tx_status === "canceled") { // Lightning
-                status_header.html("<span class='icon-blocked'></span>Invoice canceled");
+                status_header.html("<span class='icon-blocked'></span>" + tl("invoicecanceled"));
                 payment_dialog.attr("data-status", "canceled");
                 update_request({
                     "requestid": request.requestid,

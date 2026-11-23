@@ -873,6 +873,7 @@ function route_contracts_callback(callback, contracts) {
         monitor_l2_contracts(callback.params, contracts);
         return;
     }
+    console.error("error", "unknown contracts callback", cb_name);
 }
 
 // ** Status Management: **

@@ -36,6 +36,10 @@ reserved for the planned PIN KDF versions in `DECISIONS.md`.
 The DEK exists in memory only (`glob_let.pk_dek`) for `glob_const.pk_timeout`
 (5 minutes) and is wiped when the app goes to the background.
 
+The plaintext phrase of a seed being set up or restored (`glob_let.phrasearray`)
+is cleared when that flow finishes (`seed_callback`, `restore_callback`). It is
+not cleared on lock, because a setup in progress still needs it.
+
 ## Flow
 
 - **Enable** (`pk_upgrade`): decrypt the PIN seed, `credentials.create()` with

@@ -1467,6 +1467,7 @@ function restore_callback(data, ns) {
         br_set_local("init", updated_init, true);
         encrypt_seed_data(phrase_obj);
     }
+    glob_let.phrasearray = null;
     if (type) {
         if (type === "gd") {
             restore_callback_gd(data);
@@ -1849,7 +1850,7 @@ const no_import_keys = ["bitrequest_bpdat", "bitrequest_init", "bitrequest_k", "
 
 function restore_storage(jsonobject) {
     $.each(jsonobject, function(key, value) {
-        if (no_import_keys.includes(key)) return;
+        if (!key.startsWith("bitrequest_") || no_import_keys.includes(key)) return;
         localStorage.setItem(key, JSON.stringify(value));
     });
     localStorage.removeItem("bitrequest_cashier");
@@ -2012,7 +2013,6 @@ function compile_csv() {
             status = val.status,
             txhash = val.txhash || "",
             lnhash = txhash && txhash.slice(0, 9) === "lightning",
-            lightning = val.lightning,
             lnstr = lnhash ? "lightning⚡️" : "",
             rqname = val.requestname || "",
             desc = val.requesttitle || "",
@@ -3913,7 +3913,7 @@ function install_teaminvite(jo, bu_filename, iid) {
         return;
     }
     $.each(jsonobject, function(key, val) {
-        if (no_import_keys.includes(key)) return;
+        if (!key.startsWith("bitrequest_") || no_import_keys.includes(key)) return;
         localStorage.setItem(key, JSON.stringify(val));
     });
     if (iid) {
