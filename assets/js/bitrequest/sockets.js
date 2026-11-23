@@ -443,6 +443,7 @@ function lightning_socket(lnd, foreground) {
             if (socket_data.pid === payment_id) {
                 if (socket_data.status === "pending" && socket_data.bolt11) {
                     stop_monitors(payment_id);
+                    set_dialog_timeout();
                     close_socket(payment_id);
                     update_boltcard(false);
                     lnd_poll_invoice(proxy_url, proxy_key, invoice_mode, socket_data, payment_id, node_id);
@@ -456,12 +457,12 @@ function lightning_socket(lnd, foreground) {
                     notify(tl("acceptthepayment"), 500000);
                     vibrate();
                     play_audio("blip");
+                    set_dialog_timeout();
                 }
                 if (socket_data.status === "generate") {
                     notify(tl("requestinginvoice"), 500000);
                     crawl();
                 }
-                set_dialog_timeout();
                 return;
             }
         } catch (error) {
