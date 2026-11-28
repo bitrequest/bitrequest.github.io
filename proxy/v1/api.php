@@ -1,6 +1,6 @@
 <?php	
 // PROXY
-const VERSION = "0.047";
+const VERSION = "0.048";
 const CACHE_DURATIONS = [
 	"2m" => 6220800,  // 2 months in seconds
 	"1w" => 604800,   // 1 week in seconds
@@ -109,6 +109,12 @@ function get_and_cache_result($url, $data, $headers, $cache_folder, $cache_file,
 		}
 
 		$api_contents = json_decode($api_result);
+		if ($url && json_last_error() !== JSON_ERROR_NONE) {
+			return [
+				"br_cache" => "no caching",
+				"br_result" => ["error" => ["message" => "Invalid API response"]]
+			];
+		}
 		if (is_object($api_contents) && !empty($api_contents->error)) {
 			if (file_exists($cache_file)) {
 				unlink($cache_file);

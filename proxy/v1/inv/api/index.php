@@ -46,6 +46,9 @@
 	// Handles the creation and caching of short URLs with error validation
 	function handle_post($data) {
 		$short_url = safe_filename($data["shorturl"] ?? "");
+		if ($short_url && !preg_match("/^[0-9a-f]{16}$/", $short_url)) {
+			$short_url = false;
+		}
 		$long_url = $data["longurl"] ?? "";
 		if (empty($short_url) || empty($long_url)) {
 			send_response(["error" => "Missing shorturl or longurl"]);

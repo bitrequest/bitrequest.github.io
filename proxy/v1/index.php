@@ -116,6 +116,9 @@ try {
     $bearer = get_postvalue("bearer");
     $cache_time = get_postvalue("cachetime");
     $cache_folder = get_postvalue("cachefolder");
+    if ($cache_folder && !in_array($cache_folder, ["1h", "1d", "1w"], true)) {
+        $cache_folder = null;
+    }
 
     // Validate API URL for non-custom requests
     if (!$custom && !$apiurl) {
