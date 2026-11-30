@@ -142,7 +142,7 @@ const SOCKET_HANDLERS = {
     "bitcoin-cash": pick_bch_socket,
     "nano": (sn, addr) => nano_socket(sn, addr),
     "nimiq": () => start_address_monitor(5000),
-    "kaspa": () => start_address_monitor(5000)
+    "kaspa": kaspa_socket
 };
 
 // Establishes WebSocket connections for cryptocurrency payment monitoring
@@ -1231,5 +1231,79 @@ function nano_socket(socket_node, wallet_address) {
                 time_delta = Math.abs(tx_time - now_utc());
             return (time_delta < 60000) ? tx_details : null; // filter transactions longer then a minute ago
         }
+    });
+}
+
+// ** Kaspa: **
+
+// Queries PNN resolvers for a TLS node and converts its Borsh endpoint to wRPC JSON
+async function resolve_kaspa_wrpc() {
+    const resolvers = glob_const.kaspa_resolvers.slice().sort(() => Math.random() - 0.5).slice(0, 6),
+        ctrl = new AbortController(),
+        timer = setTimeout(() => ctrl.abort(), 4000);
+    try {
+        return await Promise.any(resolvers.map(async function(resolver) {
+            const response = await fetch(resolver + "/v2/kaspa/mainnet/tls/wrpc/borsh", {
+                "signal": ctrl.signal
+            });
+            if (!response.ok) throw resolver;
+            const node = await response.json(),
+                json_url = node.url ? node.url.replace(/\/wrpc\/borsh\/?$/, "/wrpc/json") : null;
+            if (!json_url || json_url === node.url) throw resolver;
+            return json_url;
+        }));
+    } catch (error) {
+        console.error("Kaspa resolvers unreachable");
+        return null;
+    } finally {
+        clearTimeout(timer);
+        ctrl.abort();
+    }
+}
+
+// Subscribes to node-level UtxosChanged for the request address (custom wRPC JSON url or PNN)
+function kaspa_socket(socket_node, wallet_address) {
+    const node_url = socket_node.url,
+        endpoint = (node_url && /\/wrpc\/json\/?$/.test(node_url)) ? Promise.resolve(node_url) : resolve_kaspa_wrpc();
+    endpoint.then(function(ws_url) {
+        if (!is_openrequest()) return;
+        if (!ws_url) {
+            handle_socket_fails(socket_node, wallet_address);
+            return;
+        }
+        build_socket(socket_node, wallet_address, {
+            "endpoint": ws_url,
+            "subscribe": {
+                "id": 1,
+                "method": "subscribe",
+                "params": {
+                    "UtxosChanged": {
+                        "addresses": [wallet_address]
+                    }
+                }
+            },
+            "ping": {
+                "id": 2,
+                "method": "ping",
+                "params": {}
+            },
+            "ping_interval": 30000,
+            "on_message": function(msg_data) {
+                if (msg_data.method !== "utxosChangedNotification") return null;
+                const added = q_obj(msg_data, "params.UtxosChanged.added") || [],
+                    own_outputs = added.filter(entry => entry.address === wallet_address);
+                if (!own_outputs.length) return null;
+                const txhash = own_outputs[0].outpoint.transactionId,
+                    sompi = own_outputs.reduce((sum, entry) => entry.outpoint.transactionId === txhash ? sum + entry.utxoEntry.amount : sum, 0);
+                return {
+                    "ccval": sompi / 1e8,
+                    "transactiontime": now_utc(),
+                    txhash,
+                    "confirmations": 0,
+                    "setconfirmations": request.set_confirmations || 0,
+                    "ccsymbol": "kas"
+                };
+            }
+        });
     });
 }

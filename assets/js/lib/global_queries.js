@@ -147,8 +147,12 @@ const br_bipobj = br_get_local("bpdat", true),
         "main_bc_ws": "ws://socket.blockcypher.com/v1/",
         "main_bc_wss": "wss://socket.blockcypher.com/v1/",
         "insight_wss": "wss://insight.dash.org/",
-        "main_kas_wss": "wss://api.kaspa.org",
-        "sec_kas_wss": "wss://api-v2-do.kas.fyi",
+        "kaspa_resolvers": [
+            "https://eric.kaspa.stream", "https://maxim.kaspa.stream", "https://sean.kaspa.stream", "https://troy.kaspa.stream",
+            "https://john.kaspa.red", "https://mike.kaspa.red", "https://paul.kaspa.red", "https://alex.kaspa.red",
+            "https://jake.kaspa.green", "https://mark.kaspa.green", "https://adam.kaspa.green", "https://liam.kaspa.green",
+            "https://noah.kaspa.blue", "https://ryan.kaspa.blue", "https://jack.kaspa.blue", "https://luke.kaspa.blue"
+        ],
         "mempool_space": {
             "bitcoin": "https://mempool.space",
             "bitcoin-cash": true,

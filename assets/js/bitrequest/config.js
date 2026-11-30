@@ -1455,21 +1455,13 @@ const glob_config = {
                 "websockets": {
                     "icon": "tab",
                     "selected": {
-                        "name": glob_const.main_kas_wss,
-                        "url": glob_const.main_kas_wss,
+                        "name": "kaspa pnn",
                         "display": true
                     },
                     "apis": [{
-                            "name": glob_const.main_kas_wss,
-                            "url": glob_const.main_kas_wss,
-                            "display": true
-                        },
-                        {
-                            "name": glob_const.sec_kas_wss,
-                            "url": glob_const.sec_kas_wss,
-                            "display": true
-                        }
-                    ],
+                        "name": "kaspa pnn",
+                        "display": true
+                    }],
                     "poll_fallback": true
                 },
                 "Xpub": {
