@@ -326,7 +326,8 @@ runs" goes through three dispatch tables.
 `CRYPTO_API_DISPATCH_BY_PROVIDER[api_data.name]`, else
 `CRYPTO_API_DISPATCH_BY_PAYMENT[rd.payment]`, else `finalize_request_state`.
 The two keyspaces are disjoint — provider-routed coins use providers absent
-from the payment table, and the payment-routed coins (nimiq, kaspa, monero)
+from the payment table, and the payment-routed coins
+(nimiq, kaspa, monero, bitcoin-sv)
 use bespoke providers absent from the provider table — so order doesn't
 matter. The one invariant: if a payment-routed coin ever gains a provider
 that also lives in the provider table, add an explicit handler. See the
@@ -345,7 +346,7 @@ flowchart TD
 
     RCA --> L1{name in<br/>CRYPTO_API_DISPATCH_BY_PROVIDER?}
     L1 -- yes --> BP[provider handler]
-    L1 -- no --> L2{payment in<br/>CRYPTO_API_DISPATCH_BY_PAYMENT?<br/>nimiq / kaspa / monero}
+    L1 -- no --> L2{payment in<br/>CRYPTO_API_DISPATCH_BY_PAYMENT?<br/>nimiq / kaspa / monero / bitcoin-sv}
     L2 -- yes --> BPMT[payment handler]
     L2 -- no --> Done([finalize_request_state])
 

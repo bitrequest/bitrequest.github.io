@@ -142,7 +142,8 @@ const SOCKET_HANDLERS = {
     "bitcoin-cash": pick_bch_socket,
     "nano": (sn, addr) => nano_socket(sn, addr),
     "nimiq": () => start_address_monitor(5000),
-    "kaspa": kaspa_socket
+    "kaspa": kaspa_socket,
+    "bitcoin-sv": () => start_address_monitor(5000)
 };
 
 // Establishes WebSocket connections for cryptocurrency payment monitoring
@@ -183,7 +184,7 @@ function force_poll(payment_type, foreground) {
         init_xmr_polling(null, foreground);
         return;
     }
-    start_address_monitor(null, null, foreground);
+    start_address_monitor(null, null, true); // first check at once, then every poll interval
     if (helper.lnd_status) {
         lightning_socket(helper.lnd, true);
     }

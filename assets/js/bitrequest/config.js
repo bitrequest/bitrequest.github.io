@@ -974,6 +974,88 @@ const glob_config = {
             }
         },
         {
+            "currency": "bitcoin-sv",
+            "active": true,
+            "data": {
+                "currency": "bitcoin-sv",
+                "ccsymbol": "bsv",
+                "cmcid": 3602,
+                "urlscheme": function(payment, address, amount, iszero, label, message) {
+                    return "bitcoin:" + address + "?sv" + (iszero ? "" : "&" + bip21_urlscheme(amount, label, message).slice(1));
+                },
+                "address_regex": "^1[a-km-zA-HJ-NP-Z1-9]{25,33}$"
+            },
+            "wallets": {
+                "wallet_download_page": "https://bitcoinsv.it/bsv-wallets/",
+                "wallets": [
+                    glob_multi_wallets.exodus,
+                    {
+                        "name": "electrumsvp",
+                        "website": "https://electrumsv.io",
+                        "appstore": null,
+                        "playstore": null,
+                        "desktop": "https://github.com/TruthMachine/ElectrumSVP/releases",
+                        "seed": false
+                    }
+                ]
+            },
+            "settings": {
+                "confirmations": setting_confirmations(),
+                "Use random address": setting_random_address(),
+                "Reuse address": setting_reuse_address(),
+                "blockexplorers": {
+                    "icon": "eye",
+                    "selected": "whatsonchain.com",
+                    "options": ["whatsonchain.com", "bitails.io"]
+                },
+                "apis": {
+                    "icon": "sphere",
+                    "selected": {
+                        "name": "whatsonchain.com",
+                        "url": "whatsonchain.com",
+                        "api": true,
+                        "display": true
+                    },
+                    "apis": [{
+                            "name": "whatsonchain.com",
+                            "url": "whatsonchain.com",
+                            "api": true,
+                            "display": true
+                        },
+                        {
+                            "name": "bananablocks.com",
+                            "url": "bananablocks.com",
+                            "api": true,
+                            "display": true
+                        }
+                    ]
+                },
+                "Xpub": {
+                    "active": true,
+                    "xpub": true,
+                    "icon": "key",
+                    "switch": true,
+                    "custom_switch": true,
+                    "selected": false,
+                    "key": null,
+                    "root_path": "m/44'/236'/0'/0/",
+                    "prefix": {
+                        "pub": 0,
+                        "pubx": 76067358,
+                        "privx": 76066276
+                    },
+                    "pk_vbytes": {
+                        "wif": 128
+                    }
+                },
+                "Key derivations": {
+                    "icon": "cog",
+                    "selected": "compatiblewallets",
+                },
+                soundbytes
+            }
+        },
+        {
             "currency": "ethereum",
             "active": true,
             "data": {
@@ -2131,6 +2213,20 @@ const glob_config = {
             "sign_up": null
         },
         {
+            "name": "whatsonchain.com",
+            "base_url": "https://api.whatsonchain.com/v1/bsv/main/",
+            "key_param": null,
+            "api_key": "no_key",
+            "sign_up": null
+        },
+        {
+            "name": "bananablocks.com",
+            "base_url": "https://bananablocks.com/api/v1/bsv/main/",
+            "key_param": null,
+            "api_key": "no_key",
+            "sign_up": null
+        },
+        {
             "name": "infura",
             "base_url": glob_const.main_eth_node,
             "key_param": null,
@@ -2311,6 +2407,20 @@ const glob_config = {
             "prefix": null,
             "tx_prefix": "tx/",
             "address_prefix": null
+        },
+        {
+            "name": "whatsonchain.com",
+            "url": "https://whatsonchain.com/",
+            "prefix": null,
+            "tx_prefix": "tx/",
+            "address_prefix": "address/"
+        },
+        {
+            "name": "bitails.io",
+            "url": "https://bitails.io/",
+            "prefix": null,
+            "tx_prefix": "tx/",
+            "address_prefix": "address/"
         },
         {
             "name": "bchexplorer.cash",

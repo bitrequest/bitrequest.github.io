@@ -104,6 +104,17 @@ const bip32_configs = {
             "wif": 128
         }
     },
+    "bitcoin-sv": {
+        "root_path": "m/44'/236'/0'/0/",
+        "prefix": {
+            "pub": 0,
+            "pubx": 76067358,
+            "privx": 76066276
+        },
+        "pk_vbytes": {
+            "wif": 128
+        }
+    },
     "kaspa": {
         "root_path": "m/44'/111111'/0'/0/",
         "prefix": {

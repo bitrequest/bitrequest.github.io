@@ -251,6 +251,7 @@
                 <option value="dash" data-path="m/44'/5'/0'/0/">Dash</option>
                 <option value="ethereum" data-path="m/44'/60'/0'/0/">Ethereum</option>
                 <option value="bitcoin-cash" data-path="m/44'/145'/0'/0/">Bitcoin Cash</option>
+                <option value="bitcoin-sv" data-path="m/44'/236'/0'/0/">Bitcoin SV</option>
                 <option value="kaspa" data-path="m/44'/111111'/0'/0/">Kaspa</option>
             </select>
         </div>
@@ -277,6 +278,7 @@
                 <option value="dash">Dash</option>
                 <option value="ethereum">Ethereum</option>
                 <option value="bitcoin-cash">Bitcoin Cash</option>
+                <option value="bitcoin-sv">Bitcoin SV</option>
                 <option value="kaspa">Kaspa</option>
             </select>
             <input type="number" id="batch-count" value="5" min="1" max="20" style="width: 80px;">
@@ -656,6 +658,27 @@
             });
             const formatted = Bip39Utils.format_keys(seed, derived, Bip39Utils.get_bip32_config("dogecoin"), 0, "dogecoin");
             assertTrue(formatted.address.startsWith("D"), "Dogecoin address starts with D");
+        });
+
+        test("format_keys: Bitcoin SV address (BIP44 m/44'/236'/0'/0/0) and account xpub", () => {
+            const seed = Bip39Utils.mnemonic_to_seed(TestVector.test_phrase);
+            const root = Bip39Utils.get_rootkey(seed);
+            const bsv_cfg = Bip39Utils.get_bip32_config("bitcoin-sv");
+            const derived = Bip39Utils.derive_x({
+                dpath: "m/44'/236'/0'/0/0",
+                key: root.slice(0, 64),
+                cc: root.slice(64)
+            });
+            const formatted = Bip39Utils.format_keys(seed, derived, bsv_cfg, 0, "bitcoin-sv");
+            assertTrue(formatted.address.startsWith("1"), "Bitcoin SV address starts with 1");
+            assertEqual(formatted.address, "1NuJN3KFU3L18DM4aH667FzYF81JzCAUYa", "Bitcoin SV index 0 test vector matches");
+            const acct_derived = Bip39Utils.derive_x({
+                dpath: "m/44'/236'/0'",
+                key: root.slice(0, 64),
+                cc: root.slice(64)
+            });
+            const acct_ext = Bip39Utils.ext_keys(acct_derived, bsv_cfg);
+            assertEqual(acct_ext.xpub, "xpub6DSnuwAMMBJWm4XLXkTedi9j3yWFC7SNrD8AqNcgrCa79pZYYjGjSRJ1KTj9XqpCJt7JEfzaioWenqahJus47TCpxZvKtQK17GDMyFV44dM", "Bitcoin SV account xpub matches");
         });
 
         // === Kaspa Address Derivation Tests ===
@@ -1389,6 +1412,7 @@
                         { name: "DOGE", path: "m/44'/3'/0'", coin: "dogecoin", use_zpub: false },
                         { name: "DASH", path: "m/44'/5'/0'", coin: "dash", use_zpub: false, use_bitcoin_prefix: true },
                         { name: "BCH", path: "m/44'/145'/0'", coin: "bitcoin-cash", use_zpub: false },
+                        { name: "BSV", path: "m/44'/236'/0'", coin: "bitcoin-sv", use_zpub: false },
                         { name: "ETH", path: "m/44'/60'/0'", coin: "ethereum", use_zpub: false },
                         { name: "KAS (kpub)", path: "m/44'/111111'/0'", coin: "kaspa", use_zpub: false, use_kaspa: true }
                       ];

@@ -1112,6 +1112,416 @@ function process_dash_transactions(rd, api_data, rdo) {
     }
 }
 
+// ** Bitcoin SV: WhatsOnChain and its BananaBlocks mirror **
+
+// Both APIs answer the same GET routes. WhatsOnChain allows 1 request per second without a key,
+// so every Bitcoin SV call starts at least 1.1 seconds after the start of the previous one.
+const bsv_scan_state = {
+    "gap": 1100, // ms between the starts of two calls
+    "timeout": 8000, // ms per call
+    "max_unconfirmed": 200, // most unconfirmed transactions an address may hold when a request opens
+    "max_fetch": 6, // transactions fetched per check
+    "queue": [], // calls waiting for their turn
+    "last_start": 0, // start time of the previous call
+    "timer": 0, // timer of the next queued call
+    "inflight": {}, // request and address: start time of a running dialog check
+    "checked": { // transactions fetched for the open dialog that do not pay it
+        "key": null,
+        "txids": {}
+    }
+};
+
+// Queues a Bitcoin SV call. Queued calls start one at a time, in order
+function bsv_paced(start) {
+    bsv_scan_state.queue.push(start);
+    bsv_next_call();
+}
+
+// Starts the next queued call when the gap since the previous start has passed. The gap is measured when the
+// timer runs, so timers that run late on a busy page do not start calls back to back
+function bsv_next_call() {
+    const state = bsv_scan_state;
+    if (state.timer || !state.queue.length) return;
+    const elapsed = now_utc() - state.last_start;
+    if (elapsed >= 0 && elapsed < state.gap) {
+        state.timer = setTimeout(function() {
+            state.timer = 0;
+            bsv_next_call();
+        }, state.gap - elapsed);
+        return;
+    }
+    state.last_start = now_utc();
+    const start = state.queue.shift();
+    bsv_next_call(); // sets the timer for the call after this one
+    start();
+}
+
+// Builds a GET request for the selected Bitcoin SV API
+function bsv_request(api_data, search, rdo) {
+    return {
+        "api": api_data.name,
+        search,
+        "cachetime": rdo.cachetime,
+        "cachefolder": "1h",
+        "params": {
+            "method": "GET",
+            "timeout": bsv_scan_state.timeout
+        }
+    };
+}
+
+// Runs one paced GET. Resolves and rejects with the jqXHR context, so scan_fail() can read this.url
+function bsv_get(api_data, search, rdo) {
+    const result = $.Deferred();
+    bsv_paced(function() {
+        api_proxy(bsv_request(api_data, search, rdo)).done(function() {
+            result.resolveWith(this, arguments);
+        }).fail(function() {
+            result.rejectWith(this, arguments);
+        });
+    });
+    return result.promise();
+}
+
+// True for a 64-character hex transaction id
+function bsv_is_txid(value) {
+    return typeof value === "string" && /^[0-9a-fA-F]{64}$/.test(value);
+}
+
+// Reads a history response: {"entries": [...]} or {"error": text}
+function bsv_history_page(response) {
+    const payload = br_result(response)?.result;
+    if (payload && typeof payload.error === "string" && payload.error.length) {
+        return {
+            "error": payload.error
+        };
+    }
+    if (!payload || !is_array(payload.result)) {
+        return {
+            "error": "unexpected response"
+        };
+    }
+    return {
+        "entries": payload.result
+    };
+}
+
+// Reads the address history in order: unconfirmed, then the newest confirmed page, then (with_tip) the chain height.
+// A 404 on the confirmed history means no confirmed history.
+// Resolves with {"unconfirmed": [txid], "confirmed": [{txid, height}], "tip": n} or {"error": text}
+function bsv_history(api_data, address, rdo, with_tip) {
+    const result = $.Deferred(),
+        history = {
+            "unconfirmed": [],
+            "confirmed": [],
+            "tip": 0
+        };
+
+    function body_error(text) {
+        result.resolve({
+            "error": text
+        });
+    }
+
+    function read_tip() {
+        if (!with_tip) {
+            result.resolve(history);
+            return;
+        }
+        bsv_get(api_data, "chain/info", rdo).done(function(response) {
+            const blocks = parseInt(q_obj(br_result(response), "result.blocks"), 10);
+            if (!(blocks > 0)) {
+                body_error("unexpected response");
+                return;
+            }
+            history.tip = blocks;
+            result.resolve(history);
+        }).fail(function() {
+            result.rejectWith(this, arguments);
+        });
+    }
+
+    function read_confirmed() {
+        bsv_get(api_data, "address/" + address + "/confirmed/history?limit=20&order=desc", rdo).done(function(response) {
+            const page = bsv_history_page(response);
+            if (page.error) {
+                body_error(page.error);
+                return;
+            }
+            history.confirmed = page.entries.filter(function(entry) {
+                return entry && bsv_is_txid(entry.tx_hash) && parseInt(entry.height, 10) > 0;
+            }).map(function(entry) {
+                return {
+                    "txid": entry.tx_hash.toLowerCase(),
+                    "height": parseInt(entry.height, 10)
+                };
+            });
+            read_tip();
+        }).fail(function(xhr) {
+            if (xhr && xhr.status === 404) { // no confirmed history at this address
+                read_tip();
+                return;
+            }
+            result.rejectWith(this, arguments);
+        });
+    }
+    bsv_get(api_data, "address/" + address + "/unconfirmed/history", rdo).done(function(response) {
+        const page = bsv_history_page(response);
+        if (page.error) {
+            body_error(page.error);
+            return;
+        }
+        history.unconfirmed = page.entries.filter(function(entry) {
+            return entry && bsv_is_txid(entry.tx_hash);
+        }).map(function(entry) {
+            return entry.tx_hash.toLowerCase();
+        });
+        read_confirmed();
+    }).fail(function() {
+        result.rejectWith(this, arguments); // an empty unconfirmed history is a 200, so any failure here is an error
+    });
+    return result.promise();
+}
+
+// Returns the reference list when it is complete and belongs to this address, else null
+function bsv_valid_baseline(baseline, address) {
+    return (baseline && baseline.address === address && is_array(baseline.txids) && baseline.height >= 0 && baseline.time > 0) ? baseline : null;
+}
+
+// Builds the reference list from the history read at open: every unconfirmed transaction, the confirmed ones in the
+// last two blocks, and the higher of the chain height and the newest confirmed height. Null when the address is too busy
+function bsv_make_baseline(address, history) {
+    if (history.unconfirmed.length > bsv_scan_state.max_unconfirmed) return null;
+    const newest = history.confirmed.reduce(function(top, entry) {
+            return Math.max(top, entry.height);
+        }, 0),
+        height = Math.max(history.tip, newest),
+        recent = history.confirmed.filter(function(entry) {
+            return entry.height >= height - 1;
+        }).map(function(entry) {
+            return entry.txid;
+        });
+    return {
+        "address": address,
+        "height": height,
+        "time": now_utc(),
+        "txids": Array.from(new Set(history.unconfirmed.concat(recent)))
+    };
+}
+
+// Returns the reference list of this request: from the request itself, else from the session cache (a reload in the same tab)
+function bsv_stored_baseline(rd, address) {
+    const on_request = bsv_valid_baseline(rd.bsv_baseline, address);
+    if (on_request) return on_request;
+    return rd.requestid ? bsv_valid_baseline(br_get_session("bsv_baseline_" + rd.requestid, true), address) : null;
+}
+
+// Keeps the reference list on the open request (saved with it), in the session cache and on the saved copy of the request
+function bsv_store_baseline(rd, baseline) {
+    rd.bsv_baseline = baseline;
+    const request_id = rd.requestid;
+    if (request_id) {
+        br_set_session("bsv_baseline_" + request_id, baseline, true);
+        const saved = get_requestli("requestid", request_id).first();
+        if (saved.length && !bsv_valid_baseline(saved.data("bsv_baseline"), rd.address)) {
+            saved.data("bsv_baseline", baseline);
+            save_requests();
+        }
+    }
+}
+
+// Transactions already fetched for the open dialog that do not pay it, so they are not fetched again
+function bsv_checked(rd) {
+    const key = rd.rq_init + "|" + rd.address;
+    if (bsv_scan_state.checked.key !== key) {
+        bsv_scan_state.checked = {
+            "key": key,
+            "txids": {}
+        };
+    }
+    return bsv_scan_state.checked.txids;
+}
+
+// True when another saved request already holds this transaction
+function bsv_linked_elsewhere(txid, rd) {
+    return get_requestli("txhash", txid).filter(function() {
+        return $(this).data("requestid") !== rd.requestid;
+    }).length > 0;
+}
+
+// Lists the transactions that may pay the request, newest first: unconfirmed ones outside the reference list,
+// then confirmed ones above its height and outside it
+function bsv_candidates(history, baseline, skip) {
+    const known = new Set(baseline.txids),
+        listed = new Set(),
+        candidates = [];
+
+    function add(txid) {
+        if (listed.has(txid) || known.has(txid) || skip(txid)) return;
+        listed.add(txid);
+        candidates.push(txid);
+    }
+    history.unconfirmed.forEach(add);
+    history.confirmed.slice().sort(function(a, b) {
+        return b.height - a.height;
+    }).forEach(function(entry) {
+        if (entry.height > baseline.height) add(entry.txid);
+    });
+    return candidates.slice(0, bsv_scan_state.max_fetch);
+}
+
+// Parses one transaction for the request. A transaction that throws is not a payment
+function bsv_parse(tx, rd, rdo) {
+    try {
+        return whatsonchain_scan_data(tx, rdo.setconfirmations, rd.address);
+    } catch (error) {
+        return null;
+    }
+}
+
+// Address check for the payment dialog and the requests page. The first dialog check of a request records the
+// reference list; later checks only count transactions outside it
+function bsv_address_scan(rd, api_data, rdo) {
+    const address = rd.address,
+        on_list = rdo.source === "requests",
+        stored = bsv_stored_baseline(rd, address),
+        need_baseline = !on_list && !stored,
+        flight = on_list ? null : rd.rq_init + "|" + address; // per request: a stale check of a closed request must not block the next one
+    if (!on_list) {
+        const started = bsv_scan_state.inflight[flight];
+        if (started && now_utc() - started < 90000) return; // the previous check is still running
+        bsv_scan_state.inflight[flight] = now_utc();
+        if (stored) rd.bsv_baseline = stored;
+    }
+    let finished = false;
+
+    function finish(report) {
+        if (finished) return;
+        finished = true;
+        if (!on_list) {
+            delete bsv_scan_state.inflight[flight];
+            if (request !== rd) return; // the dialog was closed or replaced
+        }
+        update_api_source(rdo, api_data);
+        report();
+    }
+
+    function fail_http() {
+        const context = this,
+            args = arguments;
+        finish(function() {
+            scan_fail(rd, api_data, rdo).apply(context, args);
+        });
+    }
+
+    function fail_body(text) {
+        finish(function() {
+            handle_scan_failure({
+                "error": text
+            }, rd, api_data, rdo);
+        });
+    }
+
+    function no_match() {
+        finish(function() {
+            process_scan_results(rd, api_data, rdo, false);
+        });
+    }
+    if (on_list && !stored) { // a request without a reference list is never credited automatically
+        no_match();
+        return;
+    }
+    bsv_history(api_data, address, rdo, need_baseline).done(function(history) {
+        if (history.error) {
+            fail_body(history.error);
+            return;
+        }
+        let baseline = stored;
+        if (!baseline) {
+            baseline = bsv_make_baseline(address, history);
+            if (!baseline) {
+                fail_body("too many unconfirmed transactions at this address");
+                return;
+            }
+            bsv_store_baseline(rd, baseline);
+        }
+        const checked = on_list ? {} : bsv_checked(rd),
+            candidates = bsv_candidates(history, baseline, function(txid) {
+                return checked[txid] === true || bsv_linked_elsewhere(txid, rd);
+            }),
+            matches = [];
+
+        function check(index) {
+            if (index >= candidates.length) {
+                if (!matches.length) {
+                    no_match();
+                    return;
+                }
+                matches.sort(function(x, y) { // newest first, like run_address_scan
+                    return y.transactiontime - x.transactiontime;
+                });
+                finish(function() {
+                    matches.forEach(function(parsed) {
+                        const tx_item = create_transaction_item(parsed);
+                        if (tx_item) rdo.transactionlist.append(tx_item.data(parsed));
+                    });
+                    process_scan_results(rd, api_data, rdo, matches[0]);
+                });
+                return;
+            }
+            const txid = candidates[index];
+            bsv_get(api_data, "tx/hash/" + txid, rdo).done(function(response) {
+                const tx = br_result(response)?.result;
+                if (!tx || typeof tx !== "object" || !str_eq(tx.txid, txid) || !is_array(tx.vout)) {
+                    fail_body("unexpected response");
+                    return;
+                }
+                const parsed = bsv_parse(tx, rd, rdo);
+                if (parsed && parsed.ccval > 0) {
+                    if (!on_list) { // the first paying transaction ends the check
+                        finish(function() {
+                            process_scan_results(rd, api_data, rdo, parsed);
+                        });
+                        return;
+                    }
+                    matches.push(parsed);
+                } else {
+                    checked[txid] = true;
+                }
+                check(index + 1);
+            }).fail(function(xhr) {
+                if (xhr && xhr.status === 404) { // not indexed yet: asked again on the next check
+                    check(index + 1);
+                    return;
+                }
+                fail_http.apply(this, arguments);
+            });
+        }
+        check(0);
+    }).fail(fail_http);
+}
+
+// Bitcoin SV through WhatsOnChain or its BananaBlocks mirror: address check and single transaction polling
+function process_bsv_transactions(rd, api_data, rdo) {
+    if (rdo.pending === "scanning") {
+        bsv_address_scan(rd, api_data, rdo);
+        return;
+    }
+    if (rdo.pending === "polling" && rd.txhash) {
+        bsv_paced(function() {
+            run_tx_poll(rd, api_data, rdo, {
+                "request": bsv_request(api_data, "tx/hash/" + rd.txhash, rdo),
+                "error_check": (api_result) => (str_eq(api_result.txid, rd.txhash) && is_array(api_result.vout)) ? false : "unexpected response",
+                "parse": (api_result, rd, rdo) => whatsonchain_scan_data(api_result, rdo.setconfirmations, rd.address)
+            });
+        });
+        return;
+    }
+    if (rdo.source === "requests") {
+        process_scan_results(rd, api_data, rdo, false); // nothing to check: let the requests page move on
+    }
+}
+
 // ** RPC Interactions: **
 
 // Get the current block height
@@ -2059,6 +2469,48 @@ function insight_scan_data(data, setconfirmations, address) {
         setconfirmations,
         "instant_lock": !!data.txlock,
         "ccsymbol": "dash"
+    };
+}
+
+// Processes WhatsOnChain transaction data (also served by its BananaBlocks mirror) for Bitcoin SV with P2PKH output script validation and self-spend filtering
+function whatsonchain_scan_data(data, setconfirmations, address) {
+    const transactiontime = normalize_timestamp(data.time || data.blocktime),
+        decoded = b58check_decode(address),
+        pubkey_hash = decoded ? decoded.slice(2) : "",
+        script_hex = pubkey_hash ? "76a914" + pubkey_hash + "88ac" : "";
+    // A transaction that spends from the address is not a payment, also not its change output
+    if (is_array(data.vin)) {
+        for (let i = 0; i < data.vin.length; i++) {
+            const asm = q_obj(data.vin[i], "scriptSig.asm");
+            if (typeof asm === "string") {
+                const parts = asm.trim().split(/\s+/),
+                    candidate_pub = parts[parts.length - 1];
+                if (/^(0[23][a-fA-F0-9]{64}|04[a-fA-F0-9]{128})$/.test(candidate_pub) && pub_to_address("00", candidate_pub) === address) {
+                    return {
+                        "ccval": null,
+                        transactiontime,
+                        "txhash": data.txid || null,
+                        "confirmations": data.confirmations || 0,
+                        setconfirmations,
+                        "ccsymbol": "bsv"
+                    };
+                }
+            }
+        }
+    }
+
+    function process_value(output) {
+        const output_script = q_obj(output, "scriptPubKey.hex");
+        return (script_hex && str_eq(script_hex, output_script)) ? parseFloat(output.value) || 0 : 0;
+    }
+    const ccval = calculate_total_outputs(data.vout, null, process_value);
+    return {
+        ccval,
+        transactiontime,
+        "txhash": data.txid || null,
+        "confirmations": data.confirmations || 0,
+        setconfirmations,
+        "ccsymbol": "bsv"
     };
 }
 

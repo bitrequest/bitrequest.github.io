@@ -230,7 +230,8 @@ const CRYPTO_API_DISPATCH_BY_PROVIDER = {
 const CRYPTO_API_DISPATCH_BY_PAYMENT = {
     "nimiq": process_nimiq_transactions,
     "kaspa": initialize_kaspa_scan,
-    "monero": init_monero_scan
+    "monero": init_monero_scan,
+    "bitcoin-sv": process_bsv_transactions
 };
 
 // Direct-RPC dispatch (no third-party API in api_data.api). Keyed by payment type.
@@ -254,7 +255,7 @@ function route_api_request(rd, api_data, rdo) {
 // Routes cryptocurrency requests to specific API endpoints based on provider capabilities.
 // Invariant: CRYPTO_API_DISPATCH_BY_PROVIDER (keyed on api_data.name) and
 // CRYPTO_API_DISPATCH_BY_PAYMENT (keyed on rd.payment) have disjoint keyspaces — the
-// payment-routed coins (nimiq/kaspa/monero) use bespoke providers absent from the
+// payment-routed coins (nimiq/kaspa/monero/bitcoin-sv) use bespoke providers absent from the
 // provider table, so no request resolves in both. The provider-first || precedence is
 // therefore unambiguous. If a payment-routed coin ever also gains a provider-table
 // provider, that precedence becomes load-bearing — add an explicit handler key then.
@@ -1210,7 +1211,7 @@ function fetch_crypto_rates(rd, rdo, fiat_api, api_list, api, currency_rate, usd
 
 // Builds CoinCodex API request URL for historical price data
 function get_payload_historic_coincodex(cid, start_time, end_time) {
-    const coin_id = cid === "xno" ? "nano" : cid, // coincodex still uses old NANO ticker
+    const coin_id = cid === "xno" ? "nano" : cid === "bsv" ? "bchsv" : cid, // coincodex uses the old NANO ticker and BCHSV for bitcoin sv
         start_date = cx_date(start_time - 86400),
         end_date = cx_date(end_time + 86400),
         time_query = start_date + "/" + end_date;
@@ -1241,12 +1242,13 @@ function get_payload_historic_coinmarketcap(coin_id, start_time, end_time) {
 
 // Builds CoinGecko API request URL for historical price data
 function get_payload_historic_coingecko(coin_id, start_time, end_time, erc20_contract) {
-    const time_range = Math.abs(end_time - start_time),
+    const cg_id = coin_id === "bitcoin-sv" ? "bitcoin-cash-sv" : coin_id, // coingecko lists bitcoin sv as bitcoin-cash-sv
+        time_range = Math.abs(end_time - start_time),
         adjusted_start_time = time_range < 3600 ? 5200 : 3600; // compensation for minimum range
     if (erc20_contract) {
         return "coins/ethereum/contract/" + erc20_contract + "/market_chart/range?vs_currency=usd&from=" + (start_time - adjusted_start_time) + "&to=" + (end_time + 3600); // expand range with one hour for error margin
     }
-    return "coins/" + coin_id + "/market_chart/range?vs_currency=usd&from=" + (start_time - adjusted_start_time) + "&to=" + (end_time + 3600); // expand range with one hour for error margin
+    return "coins/" + cg_id + "/market_chart/range?vs_currency=usd&from=" + (start_time - adjusted_start_time) + "&to=" + (end_time + 3600); // expand range with one hour for error margin
 }
 
 // Builds CoinPaprika API request URL with dynamic time intervals

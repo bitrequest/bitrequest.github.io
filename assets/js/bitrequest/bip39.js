@@ -16,6 +16,7 @@ const bip39_const = {
         "monero": true,
         "ethereum": true,
         "bitcoin-cash": true,
+        "bitcoin-sv": true,
         "nimiq": true,
         "kaspa": true
     },
@@ -28,6 +29,7 @@ const bip39_const = {
         "monero": false,
         "ethereum": true,
         "bitcoin-cash": true,
+        "bitcoin-sv": true,
         "nimiq": false,
         "kaspa": true
     }
@@ -76,7 +78,7 @@ function test_bip39() {
     const bip39_results = Bip39Utils.test_bip39_compatibility();
     if (!bip39_results.compatible) {
         disable_bip39_support();
-        const failed_coins = ["bitcoin", "litecoin", "dogecoin", "dash", "bitcoin-cash", "ethereum", "nano", "monero", "kaspa", "nimiq"];
+        const failed_coins = ["bitcoin", "litecoin", "dogecoin", "dash", "bitcoin-cash", "bitcoin-sv", "ethereum", "nano", "monero", "kaspa", "nimiq"];
         mark_coins(failed_coins, "no_derive");
         failed_coins.forEach(coin => {
             bip39_const.c_derive[coin] = false;
@@ -137,7 +139,7 @@ function test_bip39() {
 
     // Test 4: Xpub derivation
     if (!bip39_results.xpub) {
-        const xpub_failed = ["bitcoin", "litecoin", "dogecoin", "dash", "bitcoin-cash", "ethereum", "kaspa"];
+        const xpub_failed = ["bitcoin", "litecoin", "dogecoin", "dash", "bitcoin-cash", "bitcoin-sv", "ethereum", "kaspa"];
         mark_coins(xpub_failed, "no_xpub");
         xpub_failed.forEach(coin => {
             bip39_const.can_xpub[coin] = false;

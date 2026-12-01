@@ -31,6 +31,7 @@ Integrate crypto checkout into your online store.
 - **Monero** — Private payments with view-key scanning
 - **Kaspa**
 - **Bitcoin Cash**
+- **Bitcoin SV**
 - **Dogecoin**
 - **Dash** — With InstantSend
 - **Nano** — Instant and feeless
