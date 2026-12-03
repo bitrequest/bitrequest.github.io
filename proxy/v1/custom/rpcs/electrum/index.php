@@ -119,10 +119,11 @@ function socket_fetch_tor_stream($pl) {
 		
 		// At this point, the SOCKS connection is established
 		// Now send the JSON request directly through the proxy
+		stream_set_timeout($proxy, 20);
+		electrum_handshake($proxy);
 		fwrite($proxy, $jsonRequest);
 		
 		// Read response with timeout
-		stream_set_timeout($proxy, 20);
 		$response = fgets($proxy);
 		fclose($proxy);
 		
@@ -214,6 +215,7 @@ function socket_fetch_ssl($pl) {
 		
 		// Set timeout and send request
 		stream_set_timeout($socket, 20);
+		electrum_handshake($socket);
 		$GLOBALS["electrum_socket"] = ["node" => $pl["node"], "socket" => $socket];
 		fwrite($socket, $jsonRequest);
 		$response = fgets($socket);
@@ -239,6 +241,11 @@ function socket_fetch_ssl($pl) {
 			fclose($socket);
 		}
 	}
+}
+
+function electrum_handshake($stream) {
+	fwrite($stream, json_encode(["id" => "version", "method" => "server.version", "params" => ["bitrequest", "1.4"]]) . "\n");
+	return fgets($stream);
 }
 
 // Prepares request data for Electrum protocol based on input parameters

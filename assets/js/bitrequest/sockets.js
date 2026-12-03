@@ -44,6 +44,10 @@ const BTC_FAMILY_BY_NODE = {
 
 // For BTC/LTC/DOGE/BCH: mempool.space or "default=false" → mempoolspace.
 function pick_mempoolspace_first(socket_node, wallet_address) {
+    if (socket_node.electrum) {
+        electrum_bch_socket(socket_node, wallet_address);
+        return true;
+    }
     const node_name = socket_node.name;
     if (node_name === "mempool.space websocket" || socket_node.default === false) {
         mempoolspace_btc_socket(socket_node, wallet_address);
@@ -112,7 +116,14 @@ function pick_dash_socket(socket_node, wallet_address) {
 }
 
 function pick_bch_socket(socket_node, wallet_address) {
-    if (pick_mempoolspace_first(socket_node, wallet_address)) return;
+    if (socket_node.electrum) {
+        electrum_bch_socket(socket_node, wallet_address);
+        return;
+    }
+    if (socket_node.name === "bchexplorer.cash" || socket_node.default === false) {
+        mempool_bch_socket(socket_node, wallet_address);
+        return;
+    }
     // original code routes "blockchain.info websocket" AND the fallback to the same fn
     blockchain_bch_socket(socket_node, wallet_address);
 }
@@ -912,6 +923,84 @@ function mempoolspace_btc_socket(socket_node, wallet_address) {
             if (!tx_data || !tx_data.txid) return null;
             const setconfirmations = request.set_confirmations || 0;
             return mempoolspace_ws_data(tx_data, setconfirmations, request.currencysymbol, wallet_address);
+        }
+    });
+}
+
+// BCH mempool forks reject CashAddr in "track-address", so subscribe by scriptPubKey
+function mempool_bch_socket(socket_node, wallet_address) {
+    const script_pub = address_to_scripthash(wallet_address, "bitcoin-cash").script_pub_key;
+    build_socket(socket_node, wallet_address, {
+        "endpoint": socket_node.url,
+        "subscribe": {
+            "track-scriptpubkeys": [script_pub]
+        },
+        "ping": {
+            "action": "ping"
+        },
+        "on_message": function(msg_data) {
+            const tx_data = msg_data["multi-scriptpubkey-transactions"]?.[script_pub]?.mempool?.[0];
+            if (!tx_data || !tx_data.txid) return null;
+            const setconfirmations = request.set_confirmations || 0;
+            return mempool_bch_ws_data(tx_data, setconfirmations, request.currencysymbol, script_pub);
+        }
+    });
+}
+
+// Electrum Cash only pushes a status hash, so history and tx are fetched over the same socket
+function electrum_bch_socket(socket_node, wallet_address) {
+    const script = address_to_scripthash(wallet_address, request.payment),
+        seen = new Set(),
+        send = (id, method, params) => glob_let.sockets[wallet_address]?.send(JSON.stringify({
+            id,
+            method,
+            params
+        }));
+    build_socket(socket_node, wallet_address, {
+        "endpoint": socket_node.url,
+        "subscribe": {
+            "id": "version",
+            "method": "server.version",
+            "params": ["bitrequest", "1.4"]
+        },
+        "ping": {
+            "id": "ping",
+            "method": "server.ping",
+            "params": []
+        },
+        "on_message": function(msg_data) {
+            const result = msg_data.result;
+            if (msg_data.id === "version") {
+                send("sub", "blockchain.scripthash.subscribe", [script.hash]);
+                return null;
+            }
+            if (msg_data.method === "blockchain.scripthash.subscribe") {
+                send("history", "blockchain.scripthash.get_history", [script.hash]);
+                return null;
+            }
+            if (msg_data.id === "sub") {
+                if (msg_data.error) {
+                    glob_let.sockets[wallet_address]?.close();
+                } else if (result) {
+                    send("baseline", "blockchain.scripthash.get_history", [script.hash]);
+                }
+                return null;
+            }
+            if (msg_data.id === "baseline") {
+                result?.forEach(entry => seen.add(entry.tx_hash));
+                return null;
+            }
+            if (msg_data.id === "history") {
+                result?.filter(entry => !seen.has(entry.tx_hash)).forEach(entry => {
+                    seen.add(entry.tx_hash);
+                    send("tx", "blockchain.transaction.get", [entry.tx_hash, true]);
+                });
+                return null;
+            }
+            if (msg_data.id !== "tx" || !result?.txid) return null;
+            const setconfirmations = request.set_confirmations || 0,
+                tx_details = electrum_bch_ws_data(result, setconfirmations, request.currencysymbol, script.script_pub_key);
+            return (tx_details.transactiontime > request.rq_init) ? tx_details : null;
         }
     });
 }

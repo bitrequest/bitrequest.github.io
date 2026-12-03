@@ -1969,6 +1969,32 @@ function mempoolspace_ws_data(data, setconfirmations, ccsymbol, address) {
     };
 }
 
+// Processes BCH mempool websocket data, values in satoshis
+function mempool_bch_ws_data(data, setconfirmations, ccsymbol, script_pub) {
+    const total_output = calculate_total_outputs(data.vout, script_pub, (output, spk) => output.scriptpubkey === spk ? output.value : 0);
+    return {
+        "ccval": total_output ? total_output / 1e8 : null,
+        "transactiontime": normalize_timestamp(data.firstSeen),
+        "txhash": data.txid,
+        "confirmations": data.confirmations || 0,
+        setconfirmations,
+        ccsymbol
+    };
+}
+
+// Processes verbose Electrum Cash transaction data, values in BCH
+function electrum_bch_ws_data(data, setconfirmations, ccsymbol, script_pub) {
+    const total_output = calculate_total_outputs(data.vout, script_pub, (output, spk) => output.scriptPubKey?.hex === spk ? Math.round(output.value * 1e8) : 0);
+    return {
+        "ccval": total_output ? total_output / 1e8 : null,
+        "transactiontime": normalize_timestamp(data.time),
+        "txhash": data.txid,
+        "confirmations": data.confirmations || 0,
+        setconfirmations,
+        ccsymbol
+    };
+}
+
 // Processes mempool.space transaction data with block height confirmation calculation
 function mempoolspace_scan_data(data, setconfirmations, ccsymbol, address, latest_block) {
     const status = data.status,

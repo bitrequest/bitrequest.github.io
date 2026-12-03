@@ -85,8 +85,8 @@ const glob_multi_wallets = {
         "desktop": "https://wallet.coinbase.com",
         "seed": true
     }
-};
-const ethl2s = {
+},
+ethl2s = {
     "arbitrum one": {
         "selected": false,
         "apis": {
@@ -207,38 +207,29 @@ const ethl2s = {
             ]
         }
     }
-};
-const soundbytes = {
+},
+soundbytes = {
     "icon": "volume-medium",
     "selected": "collect",
     "options": ["none", "cashier", "collect"]
-};
+},
 // Default coin settings shared by most coins, each call returns a fresh object since settings are changed per coin
-function setting_confirmations() {
-    return {
-        "icon": "clock",
-        "selected": 0
-    };
-}
-
-function setting_random_address() {
-    return {
-        "icon": "dice",
-        "selected": false,
-        "switch": true
-    };
-}
-
-function setting_reuse_address() {
-    return {
-        "icon": "recycle",
-        "selected": false,
-        "switch": true,
-        "custom_switch": true
-    };
-}
-
-const glob_config = {
+setting_confirmations = {
+    "icon": "clock",
+    "selected": 0
+},
+setting_random_address = {
+    "icon": "dice",
+    "selected": false,
+    "switch": true
+},
+setting_reuse_address = {
+    "icon": "recycle",
+    "selected": false,
+    "switch": true,
+    "custom_switch": true
+},
+glob_config = {
     "bitrequest_coin_data": [{
             "currency": "bitcoin",
             "active": true,
@@ -353,14 +344,14 @@ const glob_config = {
                 ]
             },
             "settings": {
-                "confirmations": setting_confirmations(),
+                "confirmations": setting_confirmations,
                 "showsatoshis": {
                     "icon": "eye",
                     "selected": false,
                     "switch": true,
                 },
-                "Use random address": setting_random_address(),
-                "Reuse address": setting_reuse_address(),
+                "Use random address": setting_random_address,
+                "Reuse address": setting_reuse_address,
                 "Lightning network": {
                     "icon": "power",
                     "selected": false,
@@ -521,9 +512,9 @@ const glob_config = {
                 ]
             },
             "settings": {
-                "confirmations": setting_confirmations(),
-                "Use random address": setting_random_address(),
-                "Reuse address": setting_reuse_address(),
+                "confirmations": setting_confirmations,
+                "Use random address": setting_random_address,
+                "Reuse address": setting_reuse_address,
                 "blockexplorers": {
                     "icon": "eye",
                     "selected": "litecoinspace.org",
@@ -654,9 +645,9 @@ const glob_config = {
                 ]
             },
             "settings": {
-                "confirmations": setting_confirmations(),
-                "Use random address": setting_random_address(),
-                "Reuse address": setting_reuse_address(),
+                "confirmations": setting_confirmations,
+                "Use random address": setting_random_address,
+                "Reuse address": setting_reuse_address,
                 "blockexplorers": {
                     "icon": "eye",
                     "selected": "blockchair.com"
@@ -768,9 +759,9 @@ const glob_config = {
                 ]
             },
             "settings": {
-                "confirmations": setting_confirmations(),
-                "Use random address": setting_random_address(),
-                "Reuse address": setting_reuse_address(),
+                "confirmations": setting_confirmations,
+                "Use random address": setting_random_address,
+                "Reuse address": setting_reuse_address,
                 "blockexplorers": {
                     "icon": "eye",
                     "selected": "blockchair.com",
@@ -892,9 +883,9 @@ const glob_config = {
                 ]
             },
             "settings": {
-                "confirmations": setting_confirmations(),
-                "Use random address": setting_random_address(),
-                "Reuse address": setting_reuse_address(),
+                "confirmations": setting_confirmations,
+                "Use random address": setting_random_address,
+                "Reuse address": setting_reuse_address,
                 "blockexplorers": {
                     "icon": "eye",
                     "selected": "blockchain.com",
@@ -941,10 +932,29 @@ const glob_config = {
                         "display": true
                     },
                     "apis": [{
-                        "name": "blockchain.info websocket",
-                        "url": "wss://ws.blockchain.info/bch/inv",
-                        "display": true
-                    }],
+                            "name": "blockchain.info websocket",
+                            "url": "wss://ws.blockchain.info/bch/inv",
+                            "display": true
+                        },
+                        {
+                            "name": "bch.imaginary.cash",
+                            "url": "wss://bch.imaginary.cash:50004",
+                            "electrum": true,
+                            "display": true
+                        },
+                        {
+                            "name": "cashnode.bch.ninja",
+                            "url": "wss://cashnode.bch.ninja:50004",
+                            "electrum": true,
+                            "display": true
+                        },
+                        {
+                            "name": "fulcrum.greyh.at",
+                            "url": "wss://fulcrum.greyh.at:50004",
+                            "electrum": true,
+                            "display": true
+                        }
+                    ],
                     "options": [],
                     "poll_fallback": true
                 },
@@ -1003,8 +1013,8 @@ const glob_config = {
                 ]
             },
             "settings": {
-                "confirmations": setting_confirmations(),
-                "Use random address": setting_random_address(),
+                "confirmations": setting_confirmations,
+                "Use random address": setting_random_address,
                 "Reuse address": {
                     "icon": "recycle",
                     "selected": true,
@@ -1147,7 +1157,7 @@ const glob_config = {
                 ]
             },
             "settings": {
-                "Use random address": setting_random_address(),
+                "Use random address": setting_random_address,
                 "Reuse address": {
                     "icon": "recycle",
                     "selected": true,
@@ -1302,8 +1312,8 @@ const glob_config = {
                 ]
             },
             "settings": {
-                "confirmations": setting_confirmations(),
-                "Use random address": setting_random_address(),
+                "confirmations": setting_confirmations,
+                "Use random address": setting_random_address,
                 "Share viewkey": {
                     "icon": "eye",
                     "selected": "Let the receiver monitor your request",
@@ -1425,9 +1435,9 @@ const glob_config = {
                 ]
             },
             "settings": {
-                "confirmations": setting_confirmations(),
-                "Use random address": setting_random_address(),
-                "Reuse address": setting_reuse_address(),
+                "confirmations": setting_confirmations,
+                "Use random address": setting_random_address,
+                "Reuse address": setting_reuse_address,
                 "blockexplorers": {
                     "icon": "eye",
                     "selected": "explorer.kaspa.org",
@@ -1521,9 +1531,9 @@ const glob_config = {
                 ]
             },
             "settings": {
-                "confirmations": setting_confirmations(),
-                "Use random address": setting_random_address(),
-                "Reuse address": setting_reuse_address(),
+                "confirmations": setting_confirmations,
+                "Use random address": setting_random_address,
+                "Reuse address": setting_reuse_address,
                 "blockexplorers": {
                     "icon": "eye",
                     "selected": "nimiq.watch",

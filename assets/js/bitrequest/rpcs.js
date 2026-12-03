@@ -85,7 +85,7 @@ function edit_rpcnode() {
                 const this_node_name = node_config.name,
                     this_node_url = node_config.url || this_node_name,
                     is_selected = (this_node_url === node_url);
-                if (currency_name === "nano" || this_node_name === "electrum" || this_node_name === "mempool.space" || this_node_name === "infura" || this_node_name === "xmr_node" || this_node_name === "lws") {
+                if (currency_name === "nano" || this_node_name === "electrum" || this_node_name === "mempool.space" || this_node_name === "infura" || this_node_name === "xmr_node" || this_node_name === "lws" || node_config.electrum) {
                     validate_and_add_rpc_node(currency_name, api_list, node_id, node_config, is_selected);
                 } else {
                     create_rpc_node_element(api_list, true, node_id, node_config, is_selected);
@@ -202,11 +202,12 @@ function fetch_electrum_nodes(currency, node_url, predefined_nodes, custom_nodes
                         if (url) {
                             const port_arr = nd[2];
                             if (is_array(port_arr)) {
+                                const prefix = url.endsWith(".onion") ? "t" : "s";
                                 v = port_arr[0];
-                                tport = port_arr[1];
+                                tport = port_arr.find(f => f.startsWith(prefix));
                             }
                         }
-                        const port = tport ? ((/^\d/.test(tport)) ? ":" + tport : ":" + tport.slice(1)) : "",
+                        const port = (tport && tport.length > 1) ? ":" + tport.slice(1) : "",
                             rpc_url2 = url + port,
                             node_exists = objectkey_in_array(existing_nodes, "url", rpc_url2);
                         if (!node_exists) {
@@ -391,6 +392,9 @@ function get_rpc_placeholder() {
         "websocketsnano1": "ws://127.0.0.1:7078",
         "websocketsnano2": "ws://some.node:7078",
         "websocketsnano3": "ws://localhost:7078",
+        "websocketsbitcoin-cash1": "wss://some.node:50004",
+        "websocketsbitcoin-cash2": "ws://127.0.0.1:50003",
+        "websocketsbitcoin-cash3": "wss://some.node/api/v1/ws",
         "apiseth1": "http://localhost:8545",
         "apiseth2": "http://some.node:8546",
         "apiseth3": "https://mainnet.infura.io/v3/YOUR-PROJECT-ID",
@@ -485,6 +489,12 @@ function validate_and_add_rpc_node(currency_name, api_list, node_id, node_config
         return;
     }
     if (glob_let.ap_id === "websockets") {
+        if (node_config.electrum) {
+            test_electrum_websocket(rpc_url, currency_name).done(function(result) {
+                create_rpc_node_element(api_list, result.is_live, node_id, node_config, is_selected);
+            });
+            return;
+        }
         let ws_url = rpc_url,
             ws_name = rpc_name || ws_url,
             ws_message = "heartbeat";
@@ -949,7 +959,45 @@ function test_nano_rpc(rpc_url) {
     return deferred.promise();
 }
 
-function validate_rpc_connection(input_section, node_config, currency_name) {
+// Tests an Electrum websocket by requesting a verbose test transaction. Returns a Deferred resolving to {"is_live": bool}.
+function test_electrum_websocket(ws_url, currency_name) {
+    const test_tx = glob_const.test_tx[currency_name],
+        deferred = $.Deferred(),
+        socket = new WebSocket(ws_url),
+        finish = function(is_live) {
+            clearTimeout(timeout);
+            socket.onmessage = socket.onerror = socket.onclose = null;
+            socket.close();
+            deferred.resolve({
+                is_live
+            });
+        },
+        timeout = setTimeout(() => finish(false), 4000);
+    socket.onopen = function() {
+        socket.send(JSON.stringify({
+            "id": "version",
+            "method": "server.version",
+            "params": ["bitrequest", "1.4"]
+        }));
+        socket.send(JSON.stringify({
+            "id": "test",
+            "method": "blockchain.transaction.get",
+            "params": [test_tx, true]
+        }));
+    };
+    socket.onmessage = function(e) {
+        try {
+            const msg = JSON.parse(e.data);
+            if (msg.id === "test") finish(msg.result?.txid === test_tx);
+        } catch (error) {
+            finish(false);
+        }
+    };
+    socket.onerror = socket.onclose = () => finish(false);
+    return deferred.promise();
+}
+
+function validate_rpc_connection(input_section, node_config, currency_name, skip_electrum) {
     node_config.custom = true;
     const error_message = tl("unabletoconnect"),
         rpc_url = node_config.url,
@@ -1033,6 +1081,18 @@ function validate_rpc_connection(input_section, node_config, currency_name) {
         return;
     }
     if (glob_let.ap_id === "websockets") {
+        if (["bitcoin", "litecoin", "bitcoin-cash"].includes(currency_name) && !skip_electrum) {
+            test_electrum_websocket(rpc_url, currency_name).done(function(result) {
+                if (result.is_live) {
+                    node_config.electrum = true;
+                    mark_live(input_section, currency_name, node_config, "electrum");
+                    closeloader();
+                    return;
+                }
+                validate_rpc_connection(input_section, node_config, currency_name, true);
+            });
+            return;
+        }
         let ws_url = rpc_url,
             ws_message;
         if (glob_let.is_btc) {
