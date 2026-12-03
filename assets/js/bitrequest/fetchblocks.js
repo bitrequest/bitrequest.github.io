@@ -521,7 +521,7 @@ function scan_layer2_transactions(rd, api_data, rdo, contract, chainid) {
     if (rdo.pending === "polling") {
         const tx_hash = rd.txhash;
         if (tx_hash) {
-            const poll_match = (parsed_tx, tx) => tx.hash === tx_hash && parsed_tx.ccval;
+            const poll_match = (parsed_tx, tx) => tx.hash === tx_hash && tx.isError !== "1" && parsed_tx.ccval;
             if (rd.payment === "ethereum") {
                 run_address_scan(rd, api_data, rdo, {
                     "request": eth_request,
@@ -1523,16 +1523,18 @@ function infura_txd_rpc(rd, api_data, rdo, contract, chainid) {
                                 };
                                 parsed_tx = infura_eth_poll_data(eth_data, rdo.setconfirmations, rd.currencysymbol, network_type);
                             }
-                            if (parsed_tx.ccval) {
-                                matched_tx = parsed_tx;
-                                if (rdo.source === "requests") {
-                                    const tx_item = create_transaction_item(parsed_tx);
-                                    if (tx_item) {
-                                        tx_list.append(tx_item.data(parsed_tx));
+                            eth_tx_reverted(node_url, tx_hash).done(function(reverted) {
+                                if (parsed_tx.ccval && !reverted) {
+                                    matched_tx = parsed_tx;
+                                    if (rdo.source === "requests") {
+                                        const tx_item = create_transaction_item(parsed_tx);
+                                        if (tx_item) {
+                                            tx_list.append(tx_item.data(parsed_tx));
+                                        }
                                     }
                                 }
-                            }
-                            process_scan_results(rd, api_data, rdo, matched_tx);
+                                process_scan_results(rd, api_data, rdo, matched_tx);
+                            });
                             return;
                         }
                         handle_scan_failure(null, rd, api_data, rdo, network_type);
@@ -1545,6 +1547,18 @@ function infura_txd_rpc(rd, api_data, rdo, contract, chainid) {
         .always(function() {
             update_api_source(rdo, api_data);
         });
+}
+
+// Resolves true only when the node reports the transaction as reverted (receipt status 0x0). A pending, unknown or failed lookup resolves false
+function eth_tx_reverted(node_url, tx_hash) {
+    const result = $.Deferred();
+    api_proxy(eth_params(node_url, 25, "eth_getTransactionReceipt", [tx_hash])).done(function(response) {
+        const receipt = inf_result(response);
+        result.resolve(!!receipt && receipt.status === "0x0");
+    }).fail(function() {
+        result.resolve(false);
+    });
+    return result.promise();
 }
 
 // Function to construct RPC URL with optional authentication
@@ -2138,7 +2152,7 @@ function blockchair_scan_data(data, setconfirmations, ccsymbol, address, latest_
 function blockchair_eth_scan_data(data, setconfirmations, ccsymbol, latest_block) {
     const tx_timestamp = parse_datetime_string(data.time).getTime(),
         transactiontime = tx_timestamp,
-        ccval = data.value ? to_ccval(data.value, 18) : null,
+        ccval = data.value && data.failed !== true && data.transferred !== false ? to_ccval(data.value, 18) : null,
         confirmations = get_block_confirmations(data.block_id, latest_block);
     return {
         ccval,

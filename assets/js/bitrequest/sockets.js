@@ -1099,17 +1099,21 @@ function web3_eth_websocket(socket_node, wallet_address) {
                         transactions = result_data.transactions;
                     if (transactions) {
                         const setconfirmations = request.set_confirmations || 0;
+                        let accepted = false;
                         $.each(transactions, function(i, tx) {
                             if (addr_eq(tx.to, wallet_address) === true) {
                                 const tx_details = infura_block_data(tx, setconfirmations, request.currencysymbol, block_data.timestamp);
                                 if (!(tx_details.ccval > 0)) return;
-                                force_close_socket().then(() => {
-                                    start_transaction_monitor(tx_details);
-                                    if (network_type) {
-                                        initialize_network_status(socket_node, "paid");
-                                    }
+                                eth_tx_reverted(node_url, tx.hash).done(function(reverted) {
+                                    if (reverted || accepted) return;
+                                    accepted = true;
+                                    force_close_socket().then(() => {
+                                        start_transaction_monitor(tx_details);
+                                        if (network_type) {
+                                            initialize_network_status(socket_node, "paid");
+                                        }
+                                    });
                                 });
-                                return false;
                             }
                         });
                     }
@@ -1163,7 +1167,7 @@ function web3_erc20_websocket(socket_node, wallet_address, contract_address, soc
                 if (!target_address || addr_eq(target_address.slice(-40), wallet_address) !== true) return;
                 const contract_data = log_data.data.slice(2),
                     raw_value = hex_to_number_string(contract_data),
-                    token_decimals = get_l2_decimals(network_type, contract_address),
+                    token_decimals = network_type ? get_l2_decimals(network_type, contract_address) : request.decimals,
                     token_amount = to_ccval(raw_value, token_decimals);
                 if (!Number.isFinite(token_amount) || token_amount <= 0) return;
                 const setconfirmations = request.set_confirmations || 0,

@@ -283,7 +283,7 @@ if (in_array($imp, ["lnd", "lnbits", "core-lightning", "nwc", "spark"])) {
 		// Tracking-bound calls may only use the node that was bound to this payment id at put time
 		$rq_pid = $lnget ? $get_pid : $post_pid;
 		$track = ($rq_pid && is_file("cache/tx/" . $rq_pid)) ? json_decode((string) file_get_contents("cache/tx/" . $rq_pid), true) : null;
-		$uses_track = $lnget || $fn === "ln-invoice-status" || ($fn === "ln-create-invoice" && !empty($pdat["b11"]));
+		$uses_track = $lnget || $fn === "ln-invoice-status" || ($fn === "ln-invoice-decode" && $type === "cache") || ($fn === "ln-create-invoice" && !empty($pdat["b11"]));
 		if ($uses_track && ($type === "post" || ($type === "cache" && !hash_equals((string) ($track["nid"] ?? ""), (string) $nid)))) {
 			$e_msg = "node does not match this payment id";
 			echo json_encode($lnget ? ["status" => "ERROR", "reason" => $e_msg] : r_err($e_msg, null));
@@ -307,6 +307,10 @@ if (in_array($imp, ["lnd", "lnbits", "core-lightning", "nwc", "spark"])) {
 		$pingtest = $pdat["pingtest"] ?? false;
 
 		if ($fn === "ln-create-invoice") {
+			if ($type === "cache" && empty($pdat["b11"])) {
+				echo json_encode(r_err("invoice creation needs a payment id", null));
+				return;
+			}
 			$amount = $pdat["amount"];
 			$lnurl_id = $type === "lnurl" ? " (LNURL)" : "";
 			$memo = ($pdat["memo"] ?? "") . $lnurl_id;
@@ -351,14 +355,14 @@ if (in_array($imp, ["lnd", "lnbits", "core-lightning", "nwc", "spark"])) {
 		}
 
 		if ($fn === "ln-list-invoices") {
-			$invoices = list_invoices($imp, $host, $key, $type, $pingtest);
+			$invoices = list_invoices($imp, $host, $key, $type, $pingtest || $type === "cache");
 			echo json_encode($invoices);
 			return;
 		}
 
 		if ($fn === "ln-invoice-status" || $fn === "ln-invoice-decode") {
 			$hash = $pdat["hash"] ?? false;
-			if ($fn === "ln-invoice-status" && (!$hash || !hash_equals((string) ($track["request_id"] ?? $track["hash"] ?? ""), (string) $hash))) {
+			if (($fn === "ln-invoice-status" || $type === "cache") && (!$hash || !hash_equals((string) ($track["request_id"] ?? $track["hash"] ?? ""), (string) $hash))) {
 				echo json_encode(r_err("invoice does not belong to this payment id", null));
 				return;
 			}

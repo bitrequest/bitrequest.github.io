@@ -289,6 +289,28 @@ a wrong decimal produces a wrong amount in the QR. Native ETH skips the
 lookup: its decimals are always 18 and the CoinMarketCap contract entry on
 Arbitrum and Base is a placeholder address, not a token.
 
+### A reverted transaction is not a payment
+
+A reverted transaction stays in its block with the `value` field filled in,
+but no funds moved. It can only be forged against a recipient that can revert
+(a Safe-style contract wallet, an EIP-7702 account); a plain EOA cannot revert
+a value transfer. Every path that reads transactions instead of logs therefore
+has to reject reverts, and none of these checks is redundant:
+
+- **Etherscan-style `txlist`** (Arbiscan, Polygonscan, Bnbscan): `isError` of
+  `"1"` is rejected in the scan and in `poll_match`.
+- **Blockchair native ETH:** `blockchair_eth_scan_data` nulls `ccval` when a
+  call is explicitly `failed === true` or `transferred === false`. A missing
+  field accepts as before, so a wrong field name can never block a real
+  payment. The address dashboard documents `transferred`, not `failed`.
+- **Native ETH over RPC** (`infura_txd_rpc`, `web3_eth_websocket`):
+  `eth_tx_reverted` asks `eth_getTransactionReceipt` and rejects only on
+  `status === "0x0"`. A missing receipt or a failed lookup counts as not
+  reverted, so an RPC hiccup never blocks a real payment. The cost is one
+  extra call per candidate payment, not per block.
+- **ERC-20 over websocket:** detection is log-based and a reverted tx emits no
+  `Transfer` log, so there is nothing to check.
+
 ---
 
 ## Historical fiat rate matching (volatility compensation)
@@ -449,9 +471,18 @@ derivation or scanning logic.
 - Lightning proxy key travels inside shared links. Accepted: it acts as an
   extra access key for local point-of-sale and self-hosted proxies, and can be
   changed after sharing.
+- Lightning proxy credentials resolved from the 7-day cache (`type` =
+  `cache`) are bound to a payment id (`cache/tx/<pid>`). They cannot list
+  invoices, create one without a payment id, or decode or check an invoice
+  that is not bound to that payment. The cache id is a 40-bit hash of the key
+  by design; the binding is what limits a guessed id.
 - Escaping and `JSON.parse` hardening for the Google Drive backup list,
   API-key inputs and LN/RPC node-name fields: deliberately skipped (self-input
   only, never seen to break).
 - Electrum port check and `verify_peer`: deferred.
 - `postMessage(…, "*")` and a few remaining raw selectors (`core.js`,
   `payments.js`, `#` + id sites): not yet tightened.
+- Alchemy pending-transaction detection (`alchemy_eth_websocket`) cannot be
+  receipt-checked: a pending tx has no receipt yet. Accepted; the exposure
+  needs a contract-wallet recipient that reverts (see "A reverted transaction
+  is not a payment").
