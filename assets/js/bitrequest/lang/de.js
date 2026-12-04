@@ -415,6 +415,7 @@ const lang_de_obj = {
         "selectlnhost": "{imp}-Host auswählen",
         "selectkeyname": "{impkeyname} auswählen",
         "entermacaroon": "Bitte 'invoice'-Macaroon eingeben",
+        "lnkeyunsafe": "Dieser Schlüssel kann ausgeben, nicht nur empfangen: {reason}",
         "invalidkeyformat": "Ungültiges Schlüsselformat",
         "proxylocked": "Aktueller Node-Proxy ist gesperrt, bitte API-Schlüssel eingeben",
         "proxyoffline": "Aktueller Node ist offline, {proxy_message} Proxy versuchen",

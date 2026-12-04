@@ -53,6 +53,26 @@ location ~ /cache/ {
 * **Spark:** key: {Identity key (hex)} — no host required
 * **NWC:** key: {NWC connection URI} — no host required
 
+### Receive-only keys:
+
+The proxy refuses to cache keys that can spend (LND, core-lightning, LNbits, NWC). Use a key that can only create and look up invoices:
+
+* **LND:** use the invoice macaroon, not `admin.macaroon`. It is in the LND data folder under `data/chain/bitcoin/mainnet/invoice.macaroon`. Convert it to hex:
+  ```
+  xxd -p -c 1000 invoice.macaroon
+  ```
+  To bake a fresh one with the same permissions:
+  ```
+  lncli bakemacaroon invoices:read invoices:write address:read address:write onchain:read --save_to=invoice.macaroon
+  ```
+* **core-lightning:** create a rune that is restricted to the methods Bitrequest uses (run on the node, `commando-rune` on older versions):
+  ```
+  lightning-cli createrune restrictions='[["method=invoice","method=listinvoices","method=waitinvoice","method=waitanyinvoice","method=getinfo","method=decode","method=decodepay"]]'
+  ```
+  Use the `rune` value from the output. The built-in `readonly` preset and the admin rune shown in node dashboards are rejected, because they allow more than invoice calls.
+* **LNbits:** use the 'Invoice/read key' from the wallet's API info panel, not the 'Admin key'.
+* **NWC:** create a connection that only has these permissions: read node info, create invoices, lookup status of invoices and read transaction history. Do not enable any payment permissions.
+
 ### Settings:
 
 * **API key:**  Secure your Lightning proxy calls with your personal key. (optional)  

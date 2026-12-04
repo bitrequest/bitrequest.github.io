@@ -817,7 +817,8 @@ function lightning_setup() {
                                 "cred": has_credentials ? btoa(JSON.stringify({
                                     "file": node_id,
                                     "host": node_host,
-                                    "key": node_key
+                                    "key": node_key,
+                                    "imp": implementation
                                 })) : false
                             }
                         lnd_put(proxy_host, node_password, lnd_payload);
@@ -882,7 +883,8 @@ function lightning_setup() {
                 "cred": has_credentials ? btoa(JSON.stringify({
                     "file": node_id,
                     "host": node_host,
-                    "key": node_key
+                    "key": node_key,
+                    "imp": implementation
                 })) : false
             }
         lnd_put(proxy_host, proxy_key, lnd_payload);

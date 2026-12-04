@@ -415,6 +415,7 @@ const lang_ja_obj = {
         "selectlnhost": "{imp} Hostを選択",
         "selectkeyname": "{impkeyname} を選択",
         "entermacaroon": "'invoice' macaroonを入力してください",
+        "lnkeyunsafe": "このキーは受け取りだけでなく支払いも可能です: {reason}",
         "invalidkeyformat": "無効なキー形式です",
         "proxylocked": "現在のnode proxyはロックされています。APIキーを入力してください",
         "proxyoffline": "現在のnodeはオフラインです。{proxy_message} proxyを試してください",

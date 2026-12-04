@@ -415,6 +415,7 @@ const lang_zh_cn_obj = {
         "selectlnhost": "选择{imp}主机",
         "selectkeyname": "选择{impkeyname}",
         "entermacaroon": "请输入'invoice' Macaroon",
+        "lnkeyunsafe": "此密钥不仅可以接收，还可以支出：{reason}",
         "invalidkeyformat": "无效的密钥格式",
         "proxylocked": "当前节点代理已锁定，请输入API密钥",
         "proxyoffline": "当前节点离线，请尝试{proxy_message}代理",

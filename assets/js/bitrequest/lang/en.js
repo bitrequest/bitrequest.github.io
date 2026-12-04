@@ -415,6 +415,7 @@ const lang_en_obj = {
         "selectlnhost": "Select {imp} Host",
         "selectkeyname": "Select {impkeyname}",
         "entermacaroon": "Please enter 'invoice' macaroon",
+        "lnkeyunsafe": "This key can spend, not just receive: {reason}",
         "invalidkeyformat": "Invalid key format",
         "proxylocked": "Current node proxy is locked, please enter your API key",
         "proxyoffline": "Current node is offline, try {proxy_message} proxy",

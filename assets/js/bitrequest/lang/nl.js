@@ -415,6 +415,7 @@ const lang_nl_obj = {
         "selectlnhost": "Selecteer {imp} Host",
         "selectkeyname": "Selecteer {impkeyname}",
         "entermacaroon": "Voer uw 'invoice macaroon' in",
+        "lnkeyunsafe": "Deze sleutel kan uitgeven, niet alleen ontvangen: {reason}",
         "invalidkeyformat": "Ongeldig sleutel formaat",
         "proxylocked": "Huidige proxy is beveiligd, voer uw API sleutel in",
         "proxyoffline": "Huidige node is offline, probeer {proxy_message} proxy",

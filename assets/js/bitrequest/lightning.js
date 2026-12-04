@@ -772,6 +772,15 @@ function trigger_ln() {
                     popnotify("error", tl("entermacaroon"));
                     return;
                 }
+                if (implementation === "lnd" || implementation === "core-lightning") {
+                    const guard = (implementation === "lnd") ? check_lnd_macaroon(node_key) : check_cln_rune(node_key);
+                    if (guard !== true) {
+                        popnotify("error", tl("lnkeyunsafe", {
+                            "reason": guard
+                        }));
+                        return;
+                    }
+                }
                 if (nwc) {
                     const nwc_regex = /^nostr\+walletconnect:\/\/([0-9a-f]{64})\?relay=wss:\/\/([^&]+)(?:&relay=wss:\/\/[^&]+)*&secret=([0-9a-f]{64})(&.*)?$/,
                         match = node_key.match(nwc_regex);

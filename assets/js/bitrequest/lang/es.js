@@ -415,6 +415,7 @@ const lang_es_obj = {
         "selectlnhost": "Selecciona host {imp}",
         "selectkeyname": "Selecciona {impkeyname}",
         "entermacaroon": "Introduce el macaroon 'invoice'",
+        "lnkeyunsafe": "Esta clave puede gastar, no solo recibir: {reason}",
         "invalidkeyformat": "Formato de clave no válido",
         "proxylocked": "El proxy del nodo actual está bloqueado, introduce tu clave API",
         "proxyoffline": "El nodo actual está desconectado, prueba el proxy {proxy_message}",

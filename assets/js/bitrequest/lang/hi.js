@@ -415,6 +415,7 @@ const lang_hi_obj = {
         "selectlnhost": "{imp} होस्ट चुनें",
         "selectkeyname": "{impkeyname} चुनें",
         "entermacaroon": "कृपया 'invoice' Macaroon दर्ज करें",
+        "lnkeyunsafe": "यह कुंजी केवल प्राप्त ही नहीं, खर्च भी कर सकती है: {reason}",
         "invalidkeyformat": "अमान्य कुंजी फ़ॉर्मेट",
         "proxylocked": "वर्तमान नोड प्रॉक्सी लॉक है, कृपया API कुंजी दर्ज करें",
         "proxyoffline": "वर्तमान नोड ऑफ़लाइन है, {proxy_message} प्रॉक्सी आज़माएँ",

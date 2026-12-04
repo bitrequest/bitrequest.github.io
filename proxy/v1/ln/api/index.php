@@ -7,6 +7,7 @@ ignore_user_abort(true); // keep running if client disconnects mid-request
 include_once "../../filter.php";
 include_once "../../../config.php";
 include_once "../../api.php";
+include_once "ln_key_guard.php";
 
 $pdat = $_POST;
 if (isset($pdat["ping"])) {
@@ -103,6 +104,7 @@ if ($fn === "put") {
 	$rqtype = $pdat["rqtype"] ?? false;
 	$status = safe_filename($pl["status"] ?? false);
 	$cred_resp = false;
+	$cred_error = null;
 	$stat_resp = false;
 	$stat_content = [
 		"pid" => $status,
@@ -118,15 +120,22 @@ if ($fn === "put") {
 			$contents = json_decode(base64_decode($creds), true);
 			$cred_file = is_array($contents) ? safe_filename($contents["file"] ?? false) : false;
 			$cred_key = is_array($contents) ? ($contents["key"] ?? null) : null;
+			$cred_imp = is_array($contents) ? ($contents["imp"] ?? null) : null;
 			// Bind the file to the key: the nid must be sha256(key)[0:10], same as the client's sha_sub
 			if ($cred_file && is_string($cred_key) && $cred_key !== "" && hash_equals(substr(hash("sha256", $cred_key), 0, 10), $cred_file)) {
-				$cred_path = "cache/1w/" . $cred_file;
-				$existing = file_exists($cred_path) ? json_decode(base64_decode(file_get_contents($cred_path)), true) : null;
-				$is_live = is_array($existing) && is_cache_valid($cred_path, 604800);
-				// Write when the slot is free/expired, or rewrite (refreshes mtime + host) for the same key
-				if (!$is_live || hash_equals((string) ($existing["key"] ?? ""), $cred_key)) {
-					api(null, $creds, null, 0, "1w", null, $cred_file);
-					$cred_resp = true;
+				// Reject caching a key that could spend rather than only receive
+				$guard = check_ln_credential($cred_imp, $cred_key, $contents["host"] ?? null);
+				if ($guard !== true) {
+					$cred_error = $guard;
+				} else {
+					$cred_path = "cache/1w/" . $cred_file;
+					$existing = file_exists($cred_path) ? json_decode(base64_decode(file_get_contents($cred_path)), true) : null;
+					$is_live = is_array($existing) && is_cache_valid($cred_path, 604800);
+					// Write when the slot is free/expired, or rewrite (refreshes mtime + host) for the same key
+					if (!$is_live || hash_equals((string) ($existing["key"] ?? ""), $cred_key)) {
+						api(null, $creds, null, 0, "1w", null, $cred_file);
+						$cred_resp = true;
+					}
 				}
 			}
 		}
@@ -171,6 +180,7 @@ if ($fn === "put") {
 	}
 	$response = json_encode([
 		"creds" => $cred_resp,
+		"cred_error" => $cred_error,
 		"stat" => $stat_resp,
 		"content" => $stat_content,
 		"version" => VERSION
@@ -310,6 +320,13 @@ if (in_array($imp, ["lnd", "lnbits", "core-lightning", "nwc", "spark"])) {
 			if ($type === "cache" && empty($pdat["b11"])) {
 				echo json_encode(r_err("invoice creation needs a payment id", null));
 				return;
+			}
+			if ($pingtest && $type === "post") {
+				$guard = check_ln_credential($imp, $key, $host);
+				if ($guard !== true) {
+					echo json_encode(r_err("This key can spend, not just receive: " . $guard, null));
+					return;
+				}
 			}
 			$amount = $pdat["amount"];
 			$lnurl_id = $type === "lnurl" ? " (LNURL)" : "";

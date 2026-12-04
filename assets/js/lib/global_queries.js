@@ -22,6 +22,11 @@ const br_bipobj = br_get_local("bpdat", true),
             "tor": false
         },
         {
+            "proxy": "https://app.bitrequest.io/x",
+            "display": true,
+            "tor": false
+        },
+        {
             "proxy": "https://www.bitrequest.io",
             "display": true,
             "tor": false
