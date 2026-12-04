@@ -22,11 +22,6 @@ const br_bipobj = br_get_local("bpdat", true),
             "tor": false
         },
         {
-            "proxy": "https://app.bitrequest.io/x",
-            "display": true,
-            "tor": false
-        },
-        {
             "proxy": "https://www.bitrequest.io",
             "display": true,
             "tor": false
@@ -72,7 +67,7 @@ const br_bipobj = br_get_local("bpdat", true),
     glob_const = {
         // --- App metadata ---
         "apptitle": "Bitrequest",
-        "proxy_version": "0.049",
+        "proxy_version": "0.050",
         "androidpackagename": br_androidpackagename,
         "approot": br_approot,
         "app_origins": ["https://bitrequest.github.io", "https://bitrequest.web.app"], // origins a decoded share/short link may redirect to
