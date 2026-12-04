@@ -104,6 +104,10 @@ function edit_rpcnode() {
             fetch_electrum_nodes(currency_name, node_url, predefined_nodes, custom_nodes);
             return;
         }
+        if (btc_chain && ap_id === "websockets") {
+            fetch_electrum_websockets(currency_name, node_url, predefined_nodes, custom_nodes);
+            return;
+        }
         if (is_xmr) {
             fetch_xmr_nodes(node_url, predefined_nodes, custom_nodes);
             const current_lws = item_data.lws_selected,
@@ -135,9 +139,9 @@ function edit_rpcnode() {
 // fetch peers from electrum node
 function fetch_electrum_nodes(currency, node_url, predefined_nodes, custom_nodes) {
     const existing_nodes = predefined_nodes.concat(custom_nodes || []),
-        random_node = get_random_node(existing_nodes, "electrum"),
+        electrum_nodes = existing_nodes.filter(node => node.name === "electrum"),
         custom = true;
-    if (random_node) {
+    if (electrum_nodes.length) {
         const rpc_list = $("#rpc_list"),
             api_options = rpc_list.find(".options"),
             get_session_nodes = br_get_session("electrum_" + currency, true);
@@ -163,28 +167,9 @@ function fetch_electrum_nodes(currency, node_url, predefined_nodes, custom_nodes
             }
             return;
         }
-        const node_list_obj = [],
-            rpc_url = random_node.url;
-        api_proxy({
-            "api": currency,
-            "cachetime": 25,
-            "cachefolder": "1h",
-            "custom": "electrum",
-            "api_url": rpc_url,
-            "proxy": true,
-            "params": {
-                "method": "POST",
-                "cache": true,
-                "data": {
-                    "id": "peers",
-                    "method": "server.peers.subscribe",
-                    "node": rpc_url
-                }
-            }
-        }).done(function(e) {
-            const api_result = br_result(e),
-                result = q_obj(api_result, "result"),
-                list_length = result.length;
+        const node_list_obj = [];
+        fetch_electrum_peers(currency, electrum_nodes).then(function(result) {
+            const list_length = result.length;
             let done = false,
                 count = 0,
                 inner_count = 0;
@@ -269,6 +254,81 @@ function fetch_electrum_nodes(currency, node_url, predefined_nodes, custom_nodes
             rpc_list.addClass("show_select");
         });
     }
+}
+
+// Cycles through electrum nodes until one returns its peer list. Resolves with an empty list when all fail
+async function fetch_electrum_peers(currency, nodes) {
+    const remaining = [...nodes];
+    let peers = [];
+    while (remaining.length && !peers.length) {
+        const rpc_url = remaining.splice(Math.floor(Math.random() * remaining.length), 1)[0].url;
+        peers = await api_proxy({
+            "api": currency,
+            "cachetime": 25,
+            "cachefolder": "1h",
+            "custom": "electrum",
+            "api_url": rpc_url,
+            "proxy": true,
+            "params": {
+                "method": "POST",
+                "cache": true,
+                "data": {
+                    "id": "peers",
+                    "method": "server.peers.subscribe",
+                    "node": rpc_url
+                }
+            }
+        }).then(e => {
+            const result = q_obj(br_result(e), "result");
+            return is_array(result) ? result : [];
+        }, () => []);
+    }
+    return peers;
+}
+
+// Lists the predefined electrum nodes and their peers that accept websocket connections
+async function fetch_electrum_websockets(currency, node_url, predefined_nodes, custom_nodes) {
+    const seeds = (q_obj(get_coinsettings(currency), "apis.apis") || []).filter(node => node.name === "electrum");
+    if (!seeds.length) return;
+    const existing_nodes = predefined_nodes.concat(custom_nodes || []),
+        rpc_list = $("#rpc_list"),
+        api_options = rpc_list.find(".options"),
+        session_key = "electrum_ws_" + currency,
+        session_nodes = br_get_session(session_key, true),
+        add_option = function(node_config, node_id) {
+            if (objectkey_in_array(existing_nodes, "url", node_config.url)) return;
+            create_rpc_node_element(api_options, true, node_id, node_config, node_config.url === node_url);
+            rpc_list.addClass("show_select");
+        };
+    if (session_nodes?.length) {
+        session_nodes.forEach(add_option);
+        return;
+    }
+    const seed_hosts = seeds.map(node => [node.url.split(":")[0]]),
+        peers = await fetch_electrum_peers(currency, seeds);
+    // peer: [ip, hostname, [version, ports]]. Websocket ports are not listed, so try the default wss port
+    const hosts = new Map([...seed_hosts, ...peers.map(peer => [String(peer[1] || peer[0]), peer[2]?.[0]])]),
+        candidates = [...hosts].filter(([host]) => /^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(host) && !is_valid_ipv4(host) && !host.endsWith(".onion")).slice(0, 50),
+        live_nodes = [];
+    await Promise.all(candidates.map(async ([host, v], node_id) => {
+        const url = "wss://" + host + ":50004";
+        if (objectkey_in_array(existing_nodes, "url", url)) return;
+        await new Promise(resolve => setTimeout(resolve, 100 * node_id));
+        const result = await test_electrum_websocket(url, currency);
+        if (!result.is_live) return;
+        const node_config = {
+            "name": "electrum",
+            url,
+            "display": true,
+            "custom": true,
+            "electrum": true,
+            v
+        };
+        live_nodes.push(node_config);
+        add_option(node_config, node_id);
+    }));
+    rpc_list.addClass("show_select");
+    br_set_session(session_key, live_nodes, true);
 }
 
 // fetch public xmr nodes from monero.fail
@@ -371,16 +431,6 @@ function fetch_xmr_nodes(node_url, predefined_nodes, custom_nodes) {
             }
         }
     });
-}
-
-// Pick a random node
-function get_random_node(predefined_nodes, node_name) {
-    const matching_nodes = predefined_nodes.filter(node => node.name === node_name);
-    if (matching_nodes.length) {
-        const random_index = Math.floor(Math.random() * matching_nodes.length);
-        return matching_nodes[random_index];
-    }
-    return null;
 }
 
 // Provides template URL examples for different cryptocurrency node configurations and API types
