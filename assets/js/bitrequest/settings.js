@@ -3506,6 +3506,12 @@ function team_invite_trigger() {
 
 // Creates team invite dialog with sharing options
 function team_invite() {
+    if (pk_locked()) {
+        pk_gate({
+            "func": team_invite
+        });
+        return;
+    }
     const jsonencode = compile_teaminvite();
     if (jsonencode) {
         const blob = jsonencode.blob;

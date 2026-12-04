@@ -186,7 +186,6 @@ const br_bipobj = br_get_local("bpdat", true),
 
         // --- UI behavior tunables ---
         "post_scan_timeout": 30000, // Perform extra tx lookup when closing paymentdialog after 30 seconds
-        "pk_timeout": 300000, // 300000 = 5 minutes — passkey seed stays unlocked in memory
         "zeroplaceholder": parseFloat((0.00).toLocaleString(langcode, {
             "minimumFractionDigits": 2,
             "maximumFractionDigits": 2
@@ -263,7 +262,7 @@ const br_bipobj = br_get_local("bpdat", true),
         "phrasearray": null, // owner: bip39.js    — in-progress mnemonic during setup
         "phraseverified": false, // owner: bip39.js
         "pk_dek": null, // owner: bip39.js    — seed data key while the passkey seed is unlocked
-        "pk_timer": null, // owner: bip39.js    — passkey seed auto-lock timer
+        "pk_busy": false, // owner: bip39.js    — unlocked passkey action running
         "options_timer": null, // owner: core.js    — pending clearoptions cleanup timer
         "pk_offered": false, // owner: bip39.js    — biometric offer already shown this session
         "pk_sync_queued": false, // owner: bip39.js    — backup sync skipped while the seed was locked
@@ -1455,7 +1454,7 @@ function inj(val) {
     }
     const xss_pattern = /["'][\s\/]+[\w:-]+\s*=|<\s*[\/]?\s*(script|img|svg|iframe|object|details|embed|style|math|link|video|audio|form|input|button|marquee|isindex|body|meta|base|applet|param|frameset|frame)|[\s"'\/]on\w+\s*=|javascript:|vbscript:|data:text\/(html|javascript)|expression\(|href\s*=\s*["']?\s*javascript:|src\s*=\s*["']?\s*(javascript:|data:)|formaction\s*=\s*["']?\s*javascript:|action\s*=\s*["']?\s*javascript:|style\s*=.*(?:expression|url\(javascript:)/i;
     const compact_decoded = entity_decoded.replace(/[\t\n\r]/g, "");
-if (xss_pattern.test(value) || xss_pattern.test(url_decoded) || xss_pattern.test(entity_decoded) || xss_pattern.test(compact_decoded)) {
+    if (xss_pattern.test(value) || xss_pattern.test(url_decoded) || xss_pattern.test(entity_decoded) || xss_pattern.test(compact_decoded)) {
         inj_alert(value);
         return true;
     }

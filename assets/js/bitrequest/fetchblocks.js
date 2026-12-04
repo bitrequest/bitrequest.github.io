@@ -656,8 +656,9 @@ function process_alchemy_transactions(rd, api_data, rdo, ctract, block_height) {
         "parse": (tx, _rd, rdo) => alchemy_scan_data_eth(tx, rdo.setconfirmations, cc_symbol, network, block_height),
         "match": (parsed_tx, tx, rd, rdo) => {
             const adjusted_timestamp = (rd.requesttype === "local" && rd.status === "insufficient") ? rdo.request_timestamp - 30000 : rdo.request_timestamp,
-                poll_match = rd.txhash ? (rd.txhash === parsed_tx.txhash) : true;
-            return addr_eq(tx.to, rd.address) && parsed_tx.transactiontime > adjusted_timestamp && parsed_tx.ccval && poll_match;
+                poll_match = rd.txhash ? (rd.txhash === parsed_tx.txhash) : true,
+                in_time = (rdo.pending === "polling" && rd.txhash) || parsed_tx.transactiontime > adjusted_timestamp;
+            return addr_eq(tx.to, rd.address) && in_time && parsed_tx.ccval && poll_match;
         },
         "display_on_match": true,
         "break_on_match": (rd) => !!rd.txhash, // poll mode: only one possible match, stop after finding it
@@ -1489,21 +1490,22 @@ function infura_txd_rpc(rd, api_data, rdo, contract, chainid) {
                 const tx_data = inf_result(tx_response);
                 if (tx_data) {
                     const block_number = tx_data.blockNumber;
-                    api_proxy(eth_params(node_url, 25, "eth_getBlockByNumber", [block_number, false])).done(function(block_info_response) {
+                    api_proxy(eth_params(node_url, 25, "eth_getBlockByNumber", [block_number || "latest", false])).done(function(block_info_response) {
                         const block_info = inf_result(block_info_response);
                         if (block_info) {
                             const tx_block_num = Number(block_number),
                                 current_block_num = latest_block ? Number(latest_block) : false,
-                                confirmations = get_block_confirmations(tx_block_num, current_block_num);
+                                confirmations = get_block_confirmations(tx_block_num, current_block_num),
+                                timestamp = block_number ? Number(block_info.timestamp) : null;
                             let parsed_tx = null;
                             if (rd.erc20 === true) {
                                 const tx_input = tx_data.input,
                                     method_signature = tx_input.slice(2, 10);
-                                if (method_signature === "a9059cbb" && tx_input.length === 138 && addr_eq(tx_data.to, contract) === true && addr_eq(tx_input.slice(34, 74), rd.address) === true) {
+                                if (method_signature === "a9059cbb" && tx_input.length === 138 && addr_eq(tx_data.to, contract || rd.token_contract) === true && addr_eq(tx_input.slice(34, 74), rd.address) === true) {
                                     const amount_hex = tx_input.slice(74),
                                         token_value = hex_to_number_string(amount_hex),
                                         token_data = {
-                                            "timestamp": block_info.timestamp,
+                                            timestamp,
                                             "hash": tx_hash,
                                             confirmations,
                                             "value": token_value,
@@ -1516,7 +1518,7 @@ function infura_txd_rpc(rd, api_data, rdo, contract, chainid) {
                                 }
                             } else {
                                 const eth_data = {
-                                    "timestamp": Number(block_info.timestamp),
+                                    timestamp,
                                     "hash": tx_hash,
                                     confirmations,
                                     "value": Number(tx_data.value)

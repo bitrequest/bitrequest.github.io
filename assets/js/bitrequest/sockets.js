@@ -646,29 +646,17 @@ async function process_nfc_payment(proxy_host, proxy_key, payment_id, node_id, i
                         }
                     }, proxy_host).done(function(e) {
                         const callback_response = br_result(e).result;
-                        if (callback_response.status === "ERROR") {
-                            show_nfc_error(callback_response.reason);
+                        if (callback_response?.status === "ERROR") {
+                            stop_monitors(invoice_result.hash);
+                            show_nfc_error(callback_response.reason || "card payment failed");
                             return;
                         }
-                        if (callback_response.status === "OK") {
-                            stop_monitors(payment_id);
-                            force_close_socket(payment_id).then(() => {
-                                stop_nfc_scan();
-                                update_boltcard(true);
-                                lnd_poll_invoice(proxy_host, proxy_key, invoice_mode, invoice_result, payment_id, node_id);
-                                set_ping(invoice_result.hash, function() {
-                                    lnd_poll_invoice(proxy_host, proxy_key, invoice_mode, invoice_result, payment_id, node_id);
-                                }, 3000);
-                            });
-                            return;
-                        }
-                    }).fail(function(xhr, stat, err) {
-                        handle_nfc_api_error(xhr, stat, err);
+                        monitor_nfc_invoice(proxy_host, proxy_key, invoice_mode, invoice_result, payment_id, node_id);
+                    }).fail(function() {
+                        monitor_nfc_invoice(proxy_host, proxy_key, invoice_mode, invoice_result, payment_id, node_id);
                     });
                 }).fail(function(xhr, stat, err) {
                     handle_nfc_api_error(xhr, stat, err);
-                }).always(function() {
-                    glob_let.ndef_processing = false;
                 });
             }).fail(function(xhr, stat, err) {
                 handle_nfc_api_error(xhr, stat, err);
@@ -677,6 +665,19 @@ async function process_nfc_payment(proxy_host, proxy_key, payment_id, node_id, i
     } catch (error) {
         notify(error, 5000);
     }
+}
+
+// Follows a Boltcard invoice that the card service accepted or may still pay
+function monitor_nfc_invoice(proxy_host, proxy_key, invoice_mode, invoice_result, payment_id, node_id) {
+    if (helper?.lnd?.pid !== payment_id) return;
+    force_close_socket(payment_id).then(() => {
+        stop_nfc_scan();
+        update_boltcard(true);
+        lnd_poll_invoice(proxy_host, proxy_key, invoice_mode, invoice_result, payment_id, node_id);
+        set_ping(invoice_result.hash, function() {
+            lnd_poll_invoice(proxy_host, proxy_key, invoice_mode, invoice_result, payment_id, node_id);
+        }, 3000);
+    });
 }
 
 // Handles API request failures during NFC card payment processing
@@ -699,6 +700,7 @@ function show_nfc_error(error_text) {
     payment_dialog.addClass("accept_lnd transacting pd_error");
     play_audio("funk");
     closenotify();
+    glob_let.ndef_processing = false;
     setTimeout(function() {
         payment_dialog.removeClass("accept_lnd transacting pd_error");
         status_header.text(tl("waitingforpayment"));
@@ -1141,6 +1143,12 @@ function alchemy_eth_websocket(socket_node, wallet_address) {
                 "hashesOnly": false
             }]
         },
+        "ping": {
+            "jsonrpc": "2.0",
+            "id": 2,
+            "method": "eth_chainId",
+            "params": []
+        },
         "on_message": function(msg_data) {
             const tx_data = q_obj(msg_data, "params.result");
             if (!tx_data || !tx_data.hash || !addr_eq(tx_data.to, wallet_address)) return null;
@@ -1163,14 +1171,19 @@ function web3_eth_websocket(socket_node, wallet_address) {
     const socket = glob_let.sockets[socket_id] = new WebSocket(ws_endpoint);
     socket.onopen = function(e) {
         socket_info(socket_node, true);
-        const ping_payload = JSON.stringify({
+        socket.send(JSON.stringify({
             "jsonrpc": "2.0",
             "id": 1,
             "method": "eth_subscribe",
             "params": ["newHeads"]
+        }));
+        const ping_payload = JSON.stringify({
+            "jsonrpc": "2.0",
+            "id": 2,
+            "method": "eth_chainId",
+            "params": []
         });
-        socket.send(ping_payload);
-        set_ping(wallet_address, function() {
+        set_ping(socket_id, function() {
             socket.send(ping_payload);
             poll_animate();
         }, 55000);
@@ -1246,6 +1259,15 @@ function web3_erc20_websocket(socket_node, wallet_address, contract_address, soc
             ]
         });
         socket.send(ping_payload);
+        set_ping(socket_id, function() {
+            socket.send(JSON.stringify({
+                "jsonrpc": "2.0",
+                "id": 2,
+                "method": "eth_chainId",
+                "params": []
+            }));
+            poll_animate();
+        }, 55000);
     };
     socket.onmessage = function(e) {
         try {

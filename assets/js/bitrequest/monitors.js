@@ -362,6 +362,13 @@ function process_scan_results(rd, api_data, rdo, tx_details, l2) {
         cancel_post_scan();
         return;
     }
+    if ((src === "tx_polling" || src === "l2_polling") && is_openrequest() && request?.requestid === rdo.requestid) {
+        if (src === "tx_polling") {
+            monitor_main_chain(rdo.txdat, api_data);
+            return;
+        }
+        monitor_layer2(api_data.network, api_data);
+    }
 }
 
 // ** Error Handling: **

@@ -456,6 +456,10 @@ function init_backup_toggle() {
 
 // Updates Google Drive app data with rate limiting and error handling
 function sync_drive_data(auth_state) {
+    if (glob_let.pk_busy) {
+        glob_let.pk_sync_queued = true;
+        return;
+    }
     const last_update = br_get_session("gd_timer"); // prevent Ddos
     if (last_update && (now_utc() - last_update) < 3000) {
         return;
@@ -504,6 +508,7 @@ function sync_drive_data(auth_state) {
                                 return;
                             }
                             if (error_details.code === 404) {
+                                br_remove_local("backupfile_id"); // stale id, a locked seed retries after unlock
                                 create_drive_file(access_token); // create file
                                 return;
                             }

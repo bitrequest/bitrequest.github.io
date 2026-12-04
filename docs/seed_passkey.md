@@ -33,8 +33,9 @@ switch ignores it.
 The marker is the presence of `datenc.pk`, not a version number. `datenc.v` is
 reserved for the planned PIN KDF versions in `DECISIONS.md`.
 
-The DEK exists in memory only (`glob_let.pk_dek`) for `glob_const.pk_timeout`
-(5 minutes) and is wiped when the app goes to the background.
+There is no unlock window. The DEK exists in memory only (`glob_let.pk_dek`)
+while the action behind a biometric prompt runs (`pk_session`) and is wiped
+right after it. Every next action that needs the seed asks again.
 
 The plaintext phrase of a seed being set up or restored (`glob_let.phrasearray`)
 is cleared when that flow finishes (`seed_callback`, `restore_callback`). It is
@@ -49,7 +50,8 @@ not cleared on lock, because a setup in progress still needs it.
   payload. Only then is `bpdat` written. Every other outcome leaves the PIN
   wallet untouched.
 - **Unlock** (`pk_unlock`): `credentials.get()` with the stored `cid` and `s`,
-  unwrap the DEK, `pk_start_session`.
+  unwrap the DEK, `pk_session`. The gated callback has to read the seed before
+  it returns, anything asynchronous after that finds it locked.
 - **Gates**
   - `seed_gate(callback, show_top, pin_set)`: always the PIN panel first, then
     biometrics for passkey seeds. For anything that shows secrets (secret
@@ -59,7 +61,8 @@ not cleared on lock, because a setup in progress still needs it.
     seed (deriving an address, backups, Drive sync).
   - `pk_locked()` blocks the code paths that need the seed. `compile_backup_data`
     returns false and `sync_drive_data` queues itself while locked, so a backup
-    never silently falls back to a weaker lock.
+    never silently falls back to a weaker lock. The queued sync runs once at the
+    end of the next unlocked action.
 - **Lost passkey**: "Passkey lost? Use your secret phrase" opens the restore
   panel (`pkreset`). After the phrase matches, `pk_reset` re-encrypts the seed
   with the PIN.
@@ -79,8 +82,8 @@ cleared browser profile or a new device cannot decrypt the stored seed.
 - `bitrequest/settings.js`: `s_decode` (passkey branch), backup and restore
   gates.
 - `bitrequest/core.js`: derivation gates, `showoptions`/`clearoptions` timer.
-- `lib/global_queries.js`: `pk_timeout`, `pk_dek`, `pk_timer`, `pk_uvpaa`,
-  `pk_offered`, `pk_sync_queued`, lock on background.
+- `lib/global_queries.js`: `pk_dek`, `pk_busy`, `pk_uvpaa`, `pk_offered`,
+  `pk_sync_queued`, lock on background.
 
 ## Result codes
 
@@ -126,9 +129,9 @@ Do not enable iOS on assumption, the enable flow only proves the key once.
    `pk_uvpaa` (from `isUserVerifyingPlatformAuthenticatorAvailable()`) must
    stay true. Nothing else in the flow is platform specific.
 5. **Verify on a real device.** Enable through Settings > Biometrics and expect
-   `ok:create` or `ok:get`. Then lock, unlock, background the app (the key is
-   wiped), reopen and unlock again, turn it off and on again. A single
-   `unsupported:noprf` or `cancel:get` that you did not cause means the
+   `ok:create` or `ok:get`. Then open the secret phrase twice (both must ask
+   for biometrics), restart the app and open it again, turn it off and on again.
+   A single `unsupported:noprf` or `cancel:get` that you did not cause means the
    platform is not ready.
 6. **Expect leftovers.** Every enable creates a passkey the app cannot delete.
    It is named "Bitrequest biometrics" in the password manager, and on iOS it

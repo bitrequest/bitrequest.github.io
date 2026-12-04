@@ -60,6 +60,7 @@ function monitor_main_chain(tx_data, api_dat, retry) {
             "requestid": request.requestid,
             "payment": request.payment,
             "erc20": request.erc20,
+            "token_contract": request.token_contract,
             "txhash": tx_data.txhash || request.txhash,
             "currencysymbol": request.currencysymbol,
             "address": request.address,
@@ -160,9 +161,12 @@ function check_address_transactions(rdo, api_data) {
 
 // Establishes initial connection to Monero node with view key authentication
 function init_xmr_polling(api_dat, retry) {
-    glob_let.xmr_indexed.mempool = [];
-    glob_let.xmr_indexed.blocks = [];
-    glob_let.xmr_indexed.pending = {};
+    glob_let.xmr_indexed = {
+        "mempool": [],
+        "blocks": [],
+        "pending": {},
+        "beat": 0
+    };
     const wallet_address = request.address,
         viewkey = request.viewkey || get_vk(wallet_address);
     if (viewkey) {
@@ -242,6 +246,9 @@ function xmr_rpc(api_data, method, params) {
 }
 
 function xmr_get_latest_block_hash(api_data, vk, spk) {
+    const scan = glob_let.xmr_indexed;
+    if (now_utc() - scan.beat < 30000) return;
+    scan.beat = now_utc();
     xmr_rpc(api_data, "get_last_block_header").done(function(e) {
         const response = br_result(e).result;
         if (response) {
@@ -269,9 +276,11 @@ function xmr_get_latest_block_hash(api_data, vk, spk) {
 
 // This is the new "controller" function that manages the recursive loop.
 function xmr_process_block_range(api_data, range, vk, spk) {
-    const range_length = range.length;
-
+    const range_length = range.length,
+        scan = glob_let.xmr_indexed;
     function process_next_block(index, total_hashes) {
+        if (scan !== glob_let.xmr_indexed) return;
+        scan.beat = now_utc();
         if (index >= range_length) {
             console.log("Finished processing all blocks in range. Total hashes found in blocks: ", total_hashes.length);
             xmr_get_mempool_hashes(api_data, total_hashes, vk, spk);
@@ -295,13 +304,11 @@ function xmr_get_block_txs(api_data, height, callback) {
         height
     }).done(function(e) {
         const response = br_result(e).result;
-        if (response) {
-            const txs_hashes = q_obj(response, "result.tx_hashes");
-            if (txs_hashes && txs_hashes.length > 0) {
-                glob_let.xmr_indexed.pending[height] = txs_hashes;
-                callback(txs_hashes);
-                return;
-            }
+        if (q_obj(response, "result.block_header")) {
+            const txs_hashes = response.result.tx_hashes || [];
+            glob_let.xmr_indexed.pending[height] = txs_hashes;
+            callback(txs_hashes);
+            return;
         }
         callback([]);
     }).fail(function(error) {
@@ -347,7 +354,8 @@ function xmr_get_transactions(api_data, hashes, vk, spk) {
             "chunk_size": 50,
             "delay_ms": 250, // Delay between chunks
             "max_retries": 3, // Maximum retry attempts per chunk
-            "retry_delay_ms": 1000
+            "retry_delay_ms": 1000,
+            "scan": glob_let.xmr_indexed
         },
         xmr_pool = glob_let.xmr_indexed.mempool,
         filtered_hashes = (xmr_pool.length > 0) ? remove_array_items(hashes, xmr_pool) : hashes,
@@ -365,8 +373,11 @@ function xmr_get_transactions(api_data, hashes, vk, spk) {
 
 // Sequentially processes chunks of transaction hashes with delays and retry logic.
 function process_chunks_sequentially(api_data, chunks, vk, spk, config, index, all_incoming, retry_count = 0) {
+    if (config.scan !== glob_let.xmr_indexed) return;
+    config.scan.beat = index < chunks.length ? now_utc() : 0;
     // Check if all chunks have been processed
     if (index >= chunks.length) {
+        sync_xmr_blocks();
         const total_length = all_incoming.length;
         console.log("✓ All chunks processed!");
         console.log("Total incoming transactions found: " + total_length);
@@ -407,6 +418,7 @@ function process_chunks_sequentially(api_data, chunks, vk, spk, config, index, a
                     console.log("✓ Chunk " + (index + 1) + " Found " + incoming.length + " incoming transaction(s)");
                     all_incoming.push(...incoming);
                     if (render_incoming_xmr(all_incoming, api_data)) {
+                        config.scan.beat = 0;
                         return;
                     }
                 }

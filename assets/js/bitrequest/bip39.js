@@ -1084,25 +1084,29 @@ function pk_locked() {
     return pk_mode() && !glob_let.pk_dek;
 }
 
-// Starts a session that locks again after the configured timeout
-function pk_start_session(dek) {
-    clearTimeout(glob_let.pk_timer);
+// Opens the seed for a single action, then wipes the data key
+function pk_session(dek, callback) {
     glob_let.pk_dek = dek;
-    glob_let.pk_timer = setTimeout(pk_lock, glob_const.pk_timeout);
-    if (glob_let.pk_sync_queued) { // run the backup sync that was skipped while locked
-        glob_let.pk_sync_queued = false;
-        const auth_state = get_auth_status();
-        if (auth_state.pass) {
-            sync_drive_data(auth_state);
+    glob_let.pk_busy = true; // hold backup syncs until the action is done
+    try {
+        callback?.func(callback.args);
+        glob_let.pk_busy = false;
+        if (glob_let.pk_sync_queued) {
+            const auth_state = get_auth_status();
+            if (auth_state.pass) {
+                glob_let.pk_sync_queued = false;
+                sync_drive_data(auth_state);
+            }
         }
+    } finally {
+        glob_let.pk_busy = false;
+        pk_lock();
     }
 }
 
 // Wipes the seed data key from memory
 function pk_lock() {
-    clearTimeout(glob_let.pk_timer);
     glob_let.pk_dek = null;
-    glob_let.pk_timer = null;
 }
 
 // Runs the callback when the passkey seed is open, otherwise asks for biometrics first
@@ -1111,11 +1115,13 @@ function pk_gate(callback) {
         callback.func(callback.args);
         return;
     }
-    showoptions(pk_panel(callback), "pin ontop");
-    pk_try(false);
+    setTimeout(function() { // a PIN panel closes right after its callback returns
+        showoptions(pk_panel(callback), "pin ontop");
+        pk_try(false);
+    }, 50);
 }
 
-// Always asks the PIN first, then biometrics for passkey seeds, so an open unlock window never shows secrets unprompted
+// Always asks the PIN first, then biometrics for passkey seeds, for anything that shows secrets
 function seed_gate(callback, show_top, pin_set) {
     all_pinpanel({
         "func": pk_after_pin,
@@ -1126,9 +1132,7 @@ function seed_gate(callback, show_top, pin_set) {
 // Continues after the PIN: biometrics for passkey seeds, otherwise the action plus a one time biometric offer
 function pk_after_pin(callback) {
     if (pk_mode()) {
-        setTimeout(function() { // the PIN panel closes right after this callback returns
-            pk_gate(callback);
-        }, 50);
+        pk_gate(callback);
         return;
     }
     callback.func(callback.args);
@@ -1264,7 +1268,6 @@ async function pk_upgrade() {
     delete seed_obj.pkd;
     br_set_local("bpdat", seed_obj, true);
     glob_let.bipobj = seed_obj;
-    pk_start_session(dek);
     return created ? "ok:create" : "ok:get";
 }
 
@@ -1291,11 +1294,8 @@ function pk_try(manual) {
             }
             return;
         }
-        pk_start_session(dek);
         canceloptions(true);
-        if (callback) {
-            callback.func(callback.args);
-        }
+        pk_session(dek, callback);
     });
 }
 
@@ -1346,6 +1346,12 @@ function pk_disable() {
         all_pinpanel({
             "func": pk_disable
         }, true, true);
+        return;
+    }
+    if (pk_locked()) {
+        pk_gate({
+            "func": pk_disable
+        });
         return;
     }
     const current = ls_phrase_obj();
@@ -1431,9 +1437,7 @@ function pk_events() {
     });
     $(document).on("click", "#pkdisable", function() {
         canceloptions(true);
-        pk_gate({
-            "func": pk_disable
-        });
+        pk_disable();
     });
     $(document).on("click", "#pkbio", function() {
         pk_try(true);
