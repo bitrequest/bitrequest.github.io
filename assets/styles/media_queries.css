@@ -197,21 +197,6 @@
   }
 }
 
-/* Scanner adjustments */
-@media only screen and (min-width: 846px) {
-  #scanregion {
-    width: 70vw;
-    height: 70vw;
-  }
-}
-
-@media only screen and (min-width: 1250px) {
-  #scanregion {
-    width: 50vw;
-    height: 50vw;
-  }
-}
-
 /* Seed dialog specific adjustments */
 @media only screen and (min-width: 320px) {
   #sd_panel {

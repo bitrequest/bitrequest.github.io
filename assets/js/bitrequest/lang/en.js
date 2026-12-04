@@ -571,6 +571,7 @@ const lang_en_obj = {
         "fetchingfiatrates": "Fetching fiat rates from {fiatapi}",
         "generatelink": "Generating link",
         "loadingcamera": "Loading camera",
+        "camerafailed": "Camera not available, check permissions",
         "generatebu": "Generate system backup",
         "installationpackage": "Generate installation package",
 

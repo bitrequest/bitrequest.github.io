@@ -571,6 +571,7 @@ const lang_de_obj = {
         "fetchingfiatrates": "Fiat-Kurse von {fiatapi} abrufen",
         "generatelink": "Link wird erstellt",
         "loadingcamera": "Kamera wird geladen",
+        "camerafailed": "Kamera nicht verfügbar, Berechtigungen prüfen",
         "generatebu": "System-Backup erstellen",
         "installationpackage": "Installationspaket erstellen",
 

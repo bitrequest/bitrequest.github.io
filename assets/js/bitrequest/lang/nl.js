@@ -571,6 +571,7 @@ const lang_nl_obj = {
         "fetchingfiatrates": "Haal fiat koersen op van {fiatapi}",
         "generatelink": "Genereer betaallink",
         "loadingcamera": "Camera aan het laden",
+        "camerafailed": "Camera niet beschikbaar, controleer de machtigingen",
         "generatebu": "Genereer systeem backup",
         "installationpackage": "Genereer installatie pakket",
 

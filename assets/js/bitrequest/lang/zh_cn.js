@@ -571,6 +571,7 @@ const lang_zh_cn_obj = {
         "fetchingfiatrates": "从{fiatapi}获取法币汇率",
         "generatelink": "正在生成链接",
         "loadingcamera": "正在加载相机",
+        "camerafailed": "相机不可用，请检查权限",
         "generatebu": "生成系统备份",
         "installationpackage": "生成安装包",
 

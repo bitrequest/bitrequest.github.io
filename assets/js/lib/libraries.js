@@ -26,6 +26,148 @@ this.getLength()-a.getLength())return this;for(var c=l.glog(this.get(0))-l.glog(
 correctLevel:2,background:"#ffffff",foreground:"#000000"},h);return this.each(function(){var a=new o(h.typeNumber,h.correctLevel);a.addData(h.text);a.make();var pad=8,c=document.createElement("canvas");c.width=h.width+pad*2;c.height=h.height+pad*2;for(var d=c.getContext("2d"),b=h.width/a.getModuleCount(),e=h.height/a.getModuleCount(),f=(d.fillStyle=h.background,d.fillRect(0,0,c.width,c.height),0);f<a.getModuleCount();f++)for(var i=0;i<a.getModuleCount();i++){d.fillStyle=a.isDark(f,i)?h.foreground:h.background;var g=Math.ceil((i+1)*b)-Math.floor(i*b),
 j=Math.ceil((f+1)*b)-Math.floor(f*b);d.fillRect(Math.round(i*b)+pad,Math.round(f*e)+pad,g,j)}jQuery(c).appendTo(this)})}})(jQuery);
 
-// QR Scanner Class Definition
-class QrScanner{static hasCamera(){return navigator.mediaDevices?navigator.mediaDevices.enumerateDevices().then((e=>e.some((e=>"videoinput"===e.kind)))).catch((()=>!1)):Promise.resolve(!1)}constructor(e,t,i=this._onDecodeError,n=this._calculateScanRegion,a="environment"){this.$video=e,this.$canvas=document.createElement("canvas"),this._onDecode=t,this._legacyCanvasSize=QrScanner.DEFAULT_CANVAS_SIZE,this._preferredFacingMode=a,this._active=!1,this._paused=!1,this._flashOn=!1,"number"==typeof i?(this._legacyCanvasSize=i,console.warn("You're using a deprecated version of the QrScanner constructor which will be removed in the future")):this._onDecodeError=i,"number"==typeof n?(this._legacyCanvasSize=n,console.warn("You're using a deprecated version of the QrScanner constructor which will be removed in the future")):this._calculateScanRegion=n,this._scanRegion=this._calculateScanRegion(e),this._onPlay=this._onPlay.bind(this),this._onLoadedMetaData=this._onLoadedMetaData.bind(this),this._onVisibilityChange=this._onVisibilityChange.bind(this),this.$video.playsInline=!0,this.$video.muted=!0,this.$video.disablePictureInPicture=!0,this.$video.addEventListener("play",this._onPlay),this.$video.addEventListener("loadedmetadata",this._onLoadedMetaData),document.addEventListener("visibilitychange",this._onVisibilityChange),this._qrEnginePromise=QrScanner.createQrEngine()}hasFlash(){if(!("ImageCapture"in window))return Promise.resolve(!1);const e=this.$video.srcObject?this.$video.srcObject.getVideoTracks()[0]:null;if(!e)return Promise.reject("Camera not started or not available");return new ImageCapture(e).getPhotoCapabilities().then((e=>e.fillLightMode.includes("flash"))).catch((e=>(console.warn(e),!1)))}isFlashOn(){return this._flashOn}toggleFlash(){return this._setFlash(!this._flashOn)}turnFlashOff(){return this._setFlash(!1)}turnFlashOn(){return this._setFlash(!0)}destroy(){this.$video.removeEventListener("loadedmetadata",this._onLoadedMetaData),this.$video.removeEventListener("play",this._onPlay),document.removeEventListener("visibilitychange",this._onVisibilityChange),this.stop(),QrScanner._postWorkerMessage(this._qrEnginePromise,"close")}start(){if(this._active&&!this._paused)return Promise.resolve();if("https:"!==window.location.protocol&&console.warn("The camera stream is only accessible if the page is transferred via https."),this._active=!0,this._paused=!1,document.hidden)return Promise.resolve();if(clearTimeout(this._offTimeout),this._offTimeout=null,this.$video.srcObject)return this.$video.play(),Promise.resolve();let e=this._preferredFacingMode;return this._getCameraStream(e,!0).catch((()=>(e="environment"===e?"user":"environment",this._getCameraStream()))).then((t=>{e=this._getFacingMode(t)||e,this.$video.srcObject=t,this.$video.play(),this._setVideoMirror(e)})).catch((e=>{throw this._active=!1,e}))}stop(){this.pause(),this._active=!1}pause(){this._paused=!0,this._active&&(this.$video.pause(),this._offTimeout||(this._offTimeout=setTimeout((()=>{const e=this.$video.srcObject?this.$video.srcObject.getTracks():[];for(const t of e)t.stop();this.$video.srcObject=null,this._offTimeout=null}),300)))}static scanImage(e,t=null,i=null,n=null,a=!1,r=!1){const s=i instanceof Worker;let o=Promise.all([i||QrScanner.createQrEngine(),QrScanner._loadImage(e)]).then((([e,r])=>{let o;return i=e,[n,o]=this._drawToCanvas(r,t,n,a),i instanceof Worker?(s||i.postMessage({type:"inversionMode",data:"both"}),new Promise(((e,t)=>{let a,r,s;r=n=>{"qrResult"===n.data.type&&(i.removeEventListener("message",r),i.removeEventListener("error",s),clearTimeout(a),null!==n.data.data?e(n.data.data):t(QrScanner.NO_QR_CODE_FOUND))},s=e=>{i.removeEventListener("message",r),i.removeEventListener("error",s),clearTimeout(a);const n=e?e.message||e:"Unknown Error";t("Scanner error: "+n)},i.addEventListener("message",r),i.addEventListener("error",s),a=setTimeout((()=>s("timeout")),1e4);const c=o.getImageData(0,0,n.width,n.height);i.postMessage({type:"decode",data:c},[c.data.buffer])}))):new Promise(((e,t)=>{const a=setTimeout((()=>t("Scanner error: timeout")),1e4);i.detect(n).then((i=>{i.length?e(i[0].rawValue):t(QrScanner.NO_QR_CODE_FOUND)})).catch((e=>t("Scanner error: "+(e.message||e)))).finally((()=>clearTimeout(a)))}))}));return t&&r&&(o=o.catch((()=>QrScanner.scanImage(e,null,i,n,a)))),o=o.finally((()=>{s||QrScanner._postWorkerMessage(i,"close")})),o}setGrayscaleWeights(e,t,i,n=!0){QrScanner._postWorkerMessage(this._qrEnginePromise,"grayscaleWeights",{red:e,green:t,blue:i,useIntegerApproximation:n})}setInversionMode(e){QrScanner._postWorkerMessage(this._qrEnginePromise,"inversionMode",e)}static createQrEngine(e=QrScanner.WORKER_PATH){return("BarcodeDetector"in window?BarcodeDetector.getSupportedFormats():Promise.resolve([])).then((t=>-1!==t.indexOf("qr_code")?new BarcodeDetector({formats:["qr_code"]}):new Worker(e)))}_onPlay(){this._scanRegion=this._calculateScanRegion(this.$video),this._scanFrame()}_onLoadedMetaData(){this._scanRegion=this._calculateScanRegion(this.$video)}_onVisibilityChange(){document.hidden?this.pause():this._active&&this.start()}_calculateScanRegion(e){const t=Math.min(e.videoWidth,e.videoHeight),i=Math.round(2/3*t);return{x:(e.videoWidth-i)/2,y:(e.videoHeight-i)/2,width:i,height:i,downScaledWidth:this._legacyCanvasSize,downScaledHeight:this._legacyCanvasSize}}_scanFrame(){if(!this._active||this.$video.paused||this.$video.ended)return!1;requestAnimationFrame((()=>{this.$video.readyState<=1?this._scanFrame():this._qrEnginePromise.then((e=>QrScanner.scanImage(this.$video,this._scanRegion,e,this.$canvas))).then(this._onDecode,(e=>{if(!this._active)return;-1!==(e.message||e).indexOf("service unavailable")&&(this._qrEnginePromise=QrScanner.createQrEngine()),this._onDecodeError(e)})).then((()=>this._scanFrame()))}))}_onDecodeError(e){e!==QrScanner.NO_QR_CODE_FOUND&&console.log(e)}_getCameraStream(e,t=!1){const i=[{width:{min:1024}},{width:{min:768}},{}];return e&&(t&&(e={exact:e}),i.forEach((t=>t.facingMode=e))),this._getMatchingCameraStream(i)}_getMatchingCameraStream(e){return navigator.mediaDevices&&0!==e.length?navigator.mediaDevices.getUserMedia({video:e.shift()}).catch((()=>this._getMatchingCameraStream(e))):Promise.reject("Camera not found.")}_setFlash(e){return this.hasFlash().then((t=>t?this.$video.srcObject.getVideoTracks()[0].applyConstraints({advanced:[{torch:e}]}):Promise.reject("No flash available"))).then((()=>this._flashOn=e))}_setVideoMirror(e){const t="user"===e?-1:1;this.$video.style.transform="scaleX("+t+")"}_getFacingMode(e){const t=e.getVideoTracks()[0];return t?/rear|back|environment/i.test(t.label)?"environment":/front|user|face/i.test(t.label)?"user":null:null}static _drawToCanvas(e,t=null,i=null,n=!1){i=i||document.createElement("canvas");const a=t&&t.x?t.x:0,r=t&&t.y?t.y:0,s=t&&t.width?t.width:e.width||e.videoWidth,o=t&&t.height?t.height:e.height||e.videoHeight;n||(i.width=t&&t.downScaledWidth?t.downScaledWidth:s,i.height=t&&t.downScaledHeight?t.downScaledHeight:o);const c=i.getContext("2d",{alpha:!1});return c.imageSmoothingEnabled=!1,c.drawImage(e,a,r,s,o,0,0,i.width,i.height),[i,c]}static _loadImage(e){if(e instanceof HTMLCanvasElement||e instanceof HTMLVideoElement||window.ImageBitmap&&e instanceof window.ImageBitmap||window.OffscreenCanvas&&e instanceof window.OffscreenCanvas)return Promise.resolve(e);if(e instanceof Image)return QrScanner._awaitImageLoad(e).then((()=>e));if(e instanceof File||e instanceof Blob||e instanceof URL||"string"==typeof e){const t=new Image;return e instanceof File||e instanceof Blob?t.src=URL.createObjectURL(e):t.src=e,QrScanner._awaitImageLoad(t).then((()=>((e instanceof File||e instanceof Blob)&&URL.revokeObjectURL(t.src),t)))}return Promise.reject("Unsupported image type.")}static _awaitImageLoad(e){return new Promise(((t,i)=>{if(e.complete&&0!==e.naturalWidth)t();else{let n,a;n=()=>{e.removeEventListener("load",n),e.removeEventListener("error",a),t()},a=()=>{e.removeEventListener("load",n),e.removeEventListener("error",a),i("Image load error")},e.addEventListener("load",n),e.addEventListener("error",a)}}))}static _postWorkerMessage(e,t,i){return Promise.resolve(e).then((e=>{e instanceof Worker&&e.postMessage({type:t,data:i})}))}}QrScanner.DEFAULT_CANVAS_SIZE=400,QrScanner.NO_QR_CODE_FOUND="No QR code found",QrScanner.WORKER_PATH="assets/js/lib/qr-scanner-worker.min.js";
+// QR Scanner: camera stream and jsQR decode worker
+function QrScanner(video, on_result, on_error) {
+	const canvas = document.createElement("canvas"),
+		context = canvas.getContext("2d", {
+			"willReadFrequently": true
+		});
+	let active = false,
+		scanning = false,
+		opening = null,
+		worker = null,
+		off_timer = null,
+		frame = 0;
 
+	video.muted = true;
+	video.playsInline = true;
+
+	// Opens the camera, rear facing if there is one
+	function open() {
+		if (!opening) {
+			opening = navigator.mediaDevices.getUserMedia({
+				"video": {
+					"facingMode": "environment",
+					"width": {
+						"ideal": 1920
+					},
+					"height": {
+						"ideal": 1080
+					}
+				}
+			}).then(stream => {
+				video.srcObject = stream;
+				if (!active || document.hidden) { // closed or backgrounded while the camera was opening
+					close();
+					if (!active) {
+						throw new DOMException("scanner stopped", "AbortError");
+					}
+					return;
+				}
+				const facing = stream.getVideoTracks()[0].getSettings().facingMode;
+				video.style.transform = facing === "environment" ? "" : "scaleX(-1)"; // mirror front cameras
+				play();
+			}).catch(error => {
+				active = false;
+				throw error;
+			}).finally(() => opening = null);
+		}
+		return opening;
+	}
+
+	function close() {
+		video.srcObject?.getTracks().forEach(track => track.stop());
+		video.srcObject = null;
+	}
+
+	function play() {
+		video.play().catch(on_error);
+		scan();
+	}
+
+	function start() {
+		active = true;
+		clearTimeout(off_timer);
+		if (video.srcObject) {
+			play();
+			return Promise.resolve();
+		}
+		return open();
+	}
+
+	function stop() {
+		active = false;
+		video.pause();
+		clearTimeout(off_timer);
+		off_timer = setTimeout(close, 300); // keeps the last frame while the camera view slides out
+	}
+
+	// Decodes the centre square of the video, which covers the scan box. Every third frame as a light on dark code
+	function decode() {
+		const side = Math.round(Math.min(video.videoWidth, video.videoHeight) * 0.9),
+			size = Math.min(side, 1000);
+		canvas.width = canvas.height = size;
+		context.drawImage(video, Math.round((video.videoWidth - side) / 2), Math.round((video.videoHeight - side) / 2), side, side, 0, 0, size, size);
+		const image = context.getImageData(0, 0, size, size);
+		worker = worker || new Worker("assets/js/lib/qr-scanner-worker.min.js");
+		return new Promise((resolve, reject) => {
+			worker.onmessage = event => resolve(event.data.data);
+			worker.onerror = error => {
+				worker.terminate();
+				worker = null;
+				reject(error);
+			};
+			worker.postMessage({
+				"type": "inversionMode",
+				"data": ++frame % 3 ? "original" : "invert"
+			});
+			worker.postMessage({
+				"type": "decode",
+				"data": image
+			}, [image.data.buffer]);
+		});
+	}
+
+	// Reads one frame at a time while the camera is running
+	async function scan() {
+		if (scanning) {
+			return;
+		}
+		scanning = true;
+		while (active && video.srcObject) {
+			let pause = 40;
+			try {
+				if (video.readyState > 1) {
+					const text = await decode();
+					if (text && active) { // drop results of a closed scanner
+						on_result(text);
+					}
+				}
+			} catch (error) {
+				on_error(error);
+				pause = 1000;
+			}
+			await new Promise(resolve => setTimeout(resolve, pause));
+		}
+		scanning = false;
+	}
+
+	document.addEventListener("visibilitychange", () => {
+		if (document.hidden) {
+			close();
+		} else if (active && !video.srcObject) {
+			open().catch(on_error);
+		}
+	});
+
+	return {
+		start,
+		stop
+	};
+}
+
+// True when the device has a camera, never prompts for permission
+QrScanner.hasCamera = async function() {
+	const devices = await navigator.mediaDevices?.enumerateDevices().catch(() => []);
+	return !!devices?.some(device => device.kind === "videoinput");
+};

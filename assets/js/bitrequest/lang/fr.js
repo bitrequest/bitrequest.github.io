@@ -571,6 +571,7 @@ const lang_fr_obj = {
         "fetchingfiatrates": "Récupération du taux de change FIAT à partir de {fiatapi}",
         "generatelink": "Création du lien",
         "loadingcamera": "Caméra à ouvrir",
+        "camerafailed": "Caméra indisponible, vérifiez les autorisations",
         "generatebu": "Générer une sauvegarde du système",
         "installationpackage": "Générer le package d'installation",
 

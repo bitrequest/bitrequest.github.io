@@ -571,6 +571,7 @@ const lang_hi_obj = {
         "fetchingfiatrates": "{fiatapi} से फ़िएट दरें प्राप्त हो रही हैं",
         "generatelink": "लिंक बनाया जा रहा है",
         "loadingcamera": "कैमरा लोड हो रहा है",
+        "camerafailed": "कैमरा उपलब्ध नहीं है, अनुमतियाँ जाँचें",
         "generatebu": "सिस्टम बैकअप बनाएँ",
         "installationpackage": "इंस्टॉलेशन पैकेज बनाएँ",
 

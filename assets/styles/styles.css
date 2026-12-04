@@ -2560,8 +2560,8 @@ input:invalid {
 
 #scanregion {
     position: relative;
-    width: 90vw;
-    height: 90vw;
+    width: 90vmin;
+    height: 90vmin;
     background-color: rgba(255, 255, 255, 0.20);
 }
 

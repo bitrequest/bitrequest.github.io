@@ -571,6 +571,7 @@ const lang_ja_obj = {
         "fetchingfiatrates": "{fiatapi} から法定通貨レートを取得中",
         "generatelink": "リンクを生成中",
         "loadingcamera": "カメラを読み込み中",
+        "camerafailed": "カメラを利用できません。権限を確認してください",
         "generatebu": "システムバックアップを生成中",
         "installationpackage": "インストールパッケージを生成中",
 

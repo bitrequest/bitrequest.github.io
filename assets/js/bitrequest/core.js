@@ -1406,6 +1406,9 @@ function start_scan(currency, type) {
 function abort_cam(error_reason) {
     console.error("error", error_reason);
     closeloader();
+    if (error_reason?.name !== "AbortError") {
+        topnotify(tl("camerafailed"));
+    }
 }
 
 // Sets up QR scanner activation handlers
