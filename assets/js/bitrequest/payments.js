@@ -781,7 +781,7 @@ function lightning_setup() {
                 const proxy_host_data = decoded_data.proxy,
                     node_host = decoded_data.host,
                     node_key = decoded_data.key,
-                    direct_proxy = proxy_host_data ? proxy_host_data : (node_host && node_key) ? d_proxy() : null;
+                    direct_proxy = proxy_host_data ? proxy_host_data : (node_host && node_key) ? ln_default_proxy() : null;
                 if (direct_proxy) {
                     const proxy_details = lnurl_deform(direct_proxy),
                         proxy_key = proxy_details ? proxy_details.k : false,
@@ -845,8 +845,8 @@ function lightning_setup() {
         const node_id = selected_service.node_id,
             available_proxies = lightning_data.proxies,
             proxy_id = selected_service.proxy_id,
-            fetched_proxy = fetch_proxy(available_proxies, proxy_id),
-            proxy_url = fetched_proxy ? fetched_proxy.proxy : lnurl_encode_save(lnd_pick_proxy()),
+            fetched_proxy = selected_service.key ? false : fetch_proxy(available_proxies, proxy_id),
+            proxy_url = fetched_proxy ? fetched_proxy.proxy : lnurl_encode_save(ln_default_proxy()),
             proxy_details = lnurl_deform(proxy_url),
             proxy_host = proxy_details.url,
             proxy_key = proxy_details.k,
@@ -934,14 +934,9 @@ function lnd_put(proxy_url, proxy_key, payload) {
         }
         proceed_pf();
     }).fail(function(xhr, status, error) {
-        if (!is_proxy) {
-            const saved_proxy = s_lnd_proxy();
-            if (saved_proxy === false) {
-                if (get_next_proxy()) {
-                    lightning_setup();
-                    return;
-                }
-            }
+        if (!is_proxy && ln_default_proxy() === d_proxy() && get_next_proxy()) {
+            lightning_setup();
+            return;
         }
         proceed_pf();
     });

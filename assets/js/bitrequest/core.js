@@ -1478,6 +1478,20 @@ function handle_ln_connect(result, payment) {
         }
         return;
     }
+    if (payment === "lnbits") {
+        const is_host = /^https?:\/\/\S+$/i.test(result),
+            is_key = /^[0-9a-f]{32}$/i.test(result);
+        if (is_host || is_key) {
+            const fields = $("#lnd_credentials .cs_lnbits");
+            fields.find(is_host ? ".lnd_host" : ".invoice_macaroon").val(result);
+            if (fields.find(".lnd_host").val() && fields.find(".invoice_macaroon").val()) {
+                trigger_ln();
+            }
+            return;
+        }
+        popnotify("error", "unable to decode qr");
+        return;
+    }
     const params_url = renderlnconnect(result);
     if (params_url) {
         const rest_url = params_url.resturl,

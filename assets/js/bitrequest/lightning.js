@@ -118,8 +118,8 @@ function render_lightning_interface(replace) {
             "<div class='inputwrap'><input class='invoice_macaroon' type='text' value='' placeholder='Invoice rune' autocomplete='off' autocapitalize='off' spellcheck='false'/></div>" +
             "</div>" +
             "<div class='lndcd cs_lnbits'>" +
-            "<div class='inputwrap'><input class='lnd_host' type='text' value='' placeholder='REST Host' autocomplete='off' autocapitalize='off' spellcheck='false'/></div>" +
-            "<div class='inputwrap'><input class='invoice_macaroon' type='text' value='' placeholder='Invoice/read key' autocomplete='off' autocapitalize='off' spellcheck='false'/></div>" +
+            "<div class='inputwrap'><input class='lnd_host' type='text' value='' placeholder='REST Host' autocomplete='off' autocapitalize='off' spellcheck='false'/><div class='qrscanner' data-currency='lnbits' data-id='lnconnect' title='scan qr-code'><span class='icon-qrcode'></span></div></div>" +
+            "<div class='inputwrap'><input class='invoice_macaroon' type='text' value='' placeholder='Invoice/read key' autocomplete='off' autocapitalize='off' spellcheck='false'/><div class='qrscanner' data-currency='lnbits' data-id='lnconnect' title='scan qr-code'><span class='icon-qrcode'></span></div></div>" +
             "</div>" +
             "<div class='lndcd cs_nwc'>" +
             "<div class='inputwrap'><input class='lnd_host' type='text' value='' placeholder='" + tl("phname") + "' autocomplete='off' autocapitalize='off' spellcheck='false'/></div>" +
@@ -162,8 +162,8 @@ function render_lightning_interface(replace) {
         if (has_nodes) {
             Object.entries(node_services).forEach(([key, node]) => {
                 const is_selected = node.node_id === current_node_id,
-                    proxy_data = has_proxies ? fetch_proxy(lightning_proxies, node.proxy_id) : false,
-                    used_proxy = proxy_data ? proxy_data.proxy : (current_proxy ? current_proxy.proxy : d_proxy()),
+                    proxy_data = has_proxies && !node.key ? fetch_proxy(lightning_proxies, node.proxy_id) : false,
+                    used_proxy = proxy_data ? proxy_data.proxy : ln_default_proxy(),
                     parsed_proxy = lnurl_deform(used_proxy),
                     proxy_url = parsed_proxy.url,
                     proxy_key = parsed_proxy.k;
@@ -299,7 +299,7 @@ function lightning_option_li(is_live, node_info, selected, invoices, proxy_url) 
     }
     const node_host = node_info.host,
         has_proxy = Boolean(node_info.proxy),
-        proxy_value = has_proxy && proxy_url ? proxy_url : false,
+        proxy_value = proxy_url || "",
         missing_proxy = has_lnurls && !proxy_value,
         hide_class = selected === true ? " node_selected hide" : " hide",
         lnurls_class = has_lnurls ? " lnurlclass" : "",
@@ -503,7 +503,7 @@ function remove_rpc_proxy() {
             lightning_item = get_lightning_settings(),
             lightning_data = lightning_item.data(),
             current_proxy_id = proxy_info.pid,
-            dependent_nodes = lightning_data.services.find(node => node.proxy_id === current_proxy_id);
+            dependent_nodes = lightning_data.services.find(node => !node.key && node.proxy_id === current_proxy_id);
         if (dependent_nodes) {
             popnotify("error", tl("proxyinuse", {
                 "imp": dependent_nodes.imp,
@@ -793,7 +793,7 @@ function trigger_ln() {
                         return;
                     }
                 }
-                test_create_invoice(implementation, current_proxy, node_host, node_key);
+                test_create_invoice(implementation, null, node_host, node_key);
             } else {
                 popnotify("error", tl("invalidkeyformat"));
             }
@@ -849,7 +849,7 @@ function trigger_ln() {
 // Validates Lightning implementation by testing invoice creation capability
 function test_create_invoice(implementation, proxy_data, node_host, node_key) {
     const proxy_details = proxy_data ? lnurl_deform(proxy_data.proxy) : false,
-        proxy_url = proxy_details?.url || d_proxy(),
+        proxy_url = proxy_details?.url || ln_default_proxy(),
         proxy_key = proxy_details?.k || false,
         lightning_item = get_lightning_settings(),
         lightning_data = lightning_item.data(),
@@ -1089,17 +1089,10 @@ function prompt_proxy_unlock(proxy_id) {
 
 // ** Utility Functions: **
 
-// Selects default or saved Lightning Network proxy
-function lnd_pick_proxy() {
-    const saved_proxy = s_lnd_proxy();
-    return saved_proxy ? saved_proxy.proxy : d_proxy();
-}
-
-// Retrieves currently selected Lightning proxy from settings
-function s_lnd_proxy() {
-    const lightning_item = get_lightning_settings(),
-        lightning_data = lightning_item.data();
-    return lightning_data.selected_proxy || false;
+// Default proxy for nodes with their own credentials, never a custom one
+function ln_default_proxy() {
+    const selected = d_proxy();
+    return objectkey_in_array(glob_const.proxy_list, "proxy", selected) ? selected : glob_const.hosted_proxy.proxy;
 }
 
 // Checks if given host is localhost or 127.0.0.1
