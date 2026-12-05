@@ -629,6 +629,9 @@ function get_layer2_config(currency) {
 function get_network_node_config(payment, network, l2_dat, type) {
     const selected = q_obj(l2_dat, type) || get_network_by_name(l2_dat);
     if (selected) {
+        if (typeof selected === "object") {
+            return selected.selected || false;
+        }
         const eth_settings = get_coinsettings(payment),
             eth_l2_settings = q_obj(eth_settings, "layer2.options." + network + "." + type + ".apis");
         if (eth_l2_settings) {

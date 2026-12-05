@@ -128,7 +128,7 @@ function process_transaction_data(rd, dl) {
         }
         const api_info = check_api(rd.payment),
             api_data = api_info.data,
-            current_list = rdo.thislist
+            current_list = rdo.thislist;
         current_list.addClass("loading").removeClass("pmstatloaded");
         route_network_request(rd, api_data, rdo);
         return;
