@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+    <base target="_blank">
+    <script src="test_page.js"></script>
+    <title>CryptoUtils - Interactive Test Suite</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, sans-serif;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #1a1a2e;
+            color: #eee;
+            line-height: 1.6;
+        }
+        h1 { color: #00d4ff; margin-bottom: 5px; }
+        h2 { color: #00d4ff; border-bottom: 1px solid #333; padding-bottom: 10px; margin-top: 30px; }
+        h3 { color: #888; margin: 0 0 20px 0; font-weight: normal; }
+        .test-section {
+            background: #16213e;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 15px 0;
+        }
+        .test-section h4 {
+            margin: 0 0 15px 0;
+            color: #fff;
+            font-size: 16px;
+        }
+        .test-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 10px;
+            align-items: center;
+        }
+        input, textarea, select {
+            background: #0f0f23;
+            border: 1px solid #333;
+            color: #fff;
+            padding: 10px;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 14px;
+        }
+        input { flex: 1; min-width: 200px; }
+        textarea { width: 100%; min-height: 80px; resize: vertical; }
+        button {
+            background: #00d4ff;
+            color: #000;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+        button:hover { background: #00a8cc; }
+        .output {
+            background: #0f0f23;
+            border: 1px solid #333;
+            border-radius: 4px;
+            padding: 15px;
+            margin-top: 10px;
+            font-family: monospace;
+            font-size: 13px;
+            word-break: break-all;
+            white-space: pre-wrap;
+        }
+        .success { color: #00ff88; }
+        .error { color: #ff4444; }
+        .info { color: #00d4ff; }
+        .warn { color: #ffaa00; }
+        #test-results {
+            background: #0f0f23;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+            font-family: monospace;
+            font-size: 13px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .test-pass { color: #00ff88; }
+        .test-fail { color: #ff4444; }
+        .test-count {
+            font-size: 18px;
+            margin-bottom: 15px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #333;
+        }
+        a { color: #00d4ff; }
+        .note {
+            background: #1e3a5f;
+            border-left: 3px solid #00d4ff;
+            padding: 10px 15px;
+            margin: 10px 0;
+            font-size: 13px;
+        }
+    </style>
+</head>
+<body>
+    <h1>🔐 CryptoUtils</h1>
+    <h3>Standalone Cryptocurrency Utilities Library v<span id="version"></span></h3>
+    
+    <div class="note">
+        <strong>Dependencies:</strong> <a href="https://github.com/bitrequest/bitrequest.github.io/blob/master/assets/js/lib/sjcl.js">sjcl.js</a> → <a href="https://github.com/bitrequest/bitrequest.github.io/blob/master/assets/js/lib/crypto_utils.js">crypto_utils.js</a><br>
+        <strong>Test phrase:</strong> <a href="https://github.com/bitcoinbook/bitcoinbook/blob/f8b883dcd4e3d1b9adf40fed59b7e898fbd9241f/ch05.asciidoc">army van defense carry jealous true garbage claim echo media make crunch</a><br>
+        <strong>Repository:</strong> <a href="https://github.com/bitrequest/crypto-utils-js">github.com/bitrequest/crypto-utils-js</a>
+    </div>
+
+    <!-- Automated Tests -->
+    <h2>🧪 Automated Unit Tests</h2>
+    <button data-run="runAllTests">Run All Tests</button>
+    <div id="test-results"></div>
+
+    <!-- Interactive Tools -->
+    <h2>🛠️ Interactive Tools</h2>
+
+    <!-- Key Generation -->
+    <div class="test-section">
+        <h4>Private Key → Public Key (secp256k1 + Ed25519)</h4>
+        <div class="test-row">
+            <select id="privkey-coin" data-change="onPrivkeyCoinChange">
+                <option value="">-- Select coin to auto-fill --</option>
+                <optgroup label="secp256k1">
+                    <option value="btc-legacy">Bitcoin (Legacy)</option>
+                    <option value="btc-segwit">Bitcoin (SegWit)</option>
+                    <option value="ltc-legacy">Litecoin (Legacy)</option>
+                    <option value="ltc-segwit">Litecoin (SegWit)</option>
+                    <option value="dash">Dash</option>
+                    <option value="doge">Dogecoin</option>
+                    <option value="eth">Ethereum</option>
+                    <option value="bch">Bitcoin Cash</option>
+                    <option value="kaspa">Kaspa</option>
+                </optgroup>
+                <optgroup label="Ed25519">
+                    <option value="nimiq">Nimiq (SHA-512)</option>
+                    <option value="nano">Nano (Blake2b-512)</option>
+                </optgroup>
+            </select>
+        </div>
+        <div class="test-row">
+            <input type="text" id="privkey-input" placeholder="Enter 32-byte hex private key or WIF" value="">
+            <button data-run="testKeyGen">Generate Public Key</button>
+        </div>
+        <div class="note">Select a coin to auto-fill the private key derived from the test seed phrase</div>
+        <div class="output" id="privkey-output"></div>
+    </div>
+
+    <!-- Address Generation -->
+    <div class="test-section">
+        <h4>Public Key → Address</h4>
+        <div class="test-row">
+            <select id="address-coin" data-change="onAddressCoinChange">
+                <option value="btc-legacy">Bitcoin (Legacy)</option>
+                <option value="btc-segwit">Bitcoin (SegWit)</option>
+                <option value="ltc-legacy">Litecoin (Legacy)</option>
+                <option value="ltc-segwit">Litecoin (SegWit)</option>
+                <option value="dash">Dash</option>
+                <option value="doge">Dogecoin</option>
+            </select>
+            <input type="text" id="pubkey-input" placeholder="Compressed public key (33 bytes hex)" value="">
+            <button data-run="testAddressGen">Generate Address</button>
+        </div>
+        <div class="output" id="address-output"></div>
+    </div>
+
+    <!-- Ethereum Address -->
+    <div class="test-section">
+        <h4>Public Key → Ethereum Address</h4>
+        <div class="test-row">
+            <input type="text" id="eth-pubkey-input" placeholder="Uncompressed public key (65 bytes hex, starts with 04)" value="">
+            <button data-run="testEthAddress">Generate ETH Address</button>
+        </div>
+        <div class="note">Pre-filled with public key derived from the test mnemonic phrase</div>
+        <div class="output" id="eth-output"></div>
+    </div>
+
+    <!-- Bitcoin Cash Address -->
+    <div class="test-section">
+        <h4>Public Key → Bitcoin Cash Address</h4>
+        <div class="test-row">
+            <input type="text" id="bch-pubkey-input" placeholder="Compressed public key" value="">
+            <button data-run="testBchAddress">Generate BCH Address</button>
+        </div>
+        <div class="note">Pre-filled with public key derived from the test mnemonic phrase</div>
+        <div class="output" id="bch-output"></div>
+    </div>
+
+    <!-- Kaspa Address -->
+    <div class="test-section">
+        <h4>Public Key → Kaspa Address</h4>
+        <div class="test-row">
+            <input type="text" id="kaspa-pubkey-input" placeholder="Compressed public key (33 bytes hex)" value="">
+            <button data-run="testKaspaAddress">Generate Kaspa Address</button>
+        </div>
+        <div class="note">Kaspa uses 8-character checksum (40-bit) bech32 variant with x-only pubkey. Pre-filled with test pubkey.</div>
+        <div class="output" id="kaspa-output"></div>
+    </div>
+
+    <!-- Nimiq Address -->
+    <div class="test-section">
+        <h4>Private Key → Nimiq Address (Ed25519 + Blake2b)</h4>
+        <div class="test-row">
+            <input type="text" id="nimiq-privkey-input" placeholder="32-byte hex Ed25519 private key" value="">
+            <button data-run="testNimiqAddress">Generate Nimiq Address</button>
+        </div>
+        <div class="note">Nimiq: Ed25519 pubkey (SHA-512) → Blake2b-256 → first 20 bytes → custom base32 + IBAN checksum. Pre-filled with test key.</div>
+        <div class="output" id="nimiq-output"></div>
+    </div>
+
+    <!-- Nano Address -->
+    <div class="test-section">
+        <h4>Private Key → Nano Address (Ed25519-Blake2b)</h4>
+        <div class="test-row">
+            <input type="text" id="nano-privkey-input" placeholder="32-byte hex Ed25519 private key" value="">
+            <button data-run="testNanoAddress">Generate Nano Address</button>
+        </div>
+        <div class="note">Nano: Ed25519 pubkey (Blake2b-512 variant) → nano_ + base32(pubkey) + base32(Blake2b-5 checksum). Pre-filled with test key.</div>
+        <div class="output" id="nano-output"></div>
+    </div>
+
+    <!-- Blake2b Hashing -->
+    <div class="test-section">
+        <h4>Blake2b Hash</h4>
+        <div class="test-row">
+            <input type="text" id="blake2b-input" placeholder="Enter text or hex" value="abc">
+            <select id="blake2b-outlen">
+                <option value="32">32 bytes (256-bit)</option>
+                <option value="64">64 bytes (512-bit)</option>
+                <option value="5">5 bytes (Nano checksum)</option>
+                <option value="20">20 bytes (Nimiq address)</option>
+            </select>
+            <button data-run="testBlake2b">Hash</button>
+        </div>
+        <div class="note">Blake2b with variable output length. Used for Nimiq addresses (32-byte), Nano keys (64-byte) and checksums (5-byte).</div>
+        <div class="output" id="blake2b-output"></div>
+    </div>
+
+    <!-- NANO to RAW -->
+    <div class="test-section">
+        <h4>NANO → RAW Conversion</h4>
+        <div class="test-row">
+            <input type="text" id="nano-raw-input" placeholder="Amount in NANO" value="1.5">
+            <button data-run="testNanoToRaw">Convert</button>
+        </div>
+        <div class="note">1 NANO = 10³⁰ RAW (30 decimal places)</div>
+        <div class="output" id="nano-raw-output"></div>
+    </div>
+
+    <!-- WIF -->
+    <div class="test-section">
+        <h4>Private Key → WIF (Wallet Import Format)</h4>
+        <div class="test-row">
+            <input type="text" id="wif-input" placeholder="32-byte hex private key" value="">
+            <select id="wif-network">
+                <option value="80">Bitcoin Mainnet (80)</option>
+                <option value="ef">Bitcoin Testnet (ef)</option>
+                <option value="b0">Litecoin Mainnet (b0)</option>
+            </select>
+            <button data-run="testWif">Convert to WIF</button>
+        </div>
+        <div class="output" id="wif-output"></div>
+    </div>
+
+    <!-- Hex/Bytes Conversion -->
+    <div class="test-section">
+        <h4>Hex ↔ Bytes Conversion</h4>
+        <div class="test-row">
+            <input type="text" id="hex-input" placeholder="Enter hex string (e.g., bitrequest)" value="bitrequest">
+            <button data-run="testHexBytes">Convert</button>
+        </div>
+        <div class="output" id="hex-output"></div>
+    </div>
+
+    <!-- Base58 -->
+    <div class="test-section">
+        <h4>Base58 Encoding/Decoding</h4>
+        <div class="test-row">
+            <input type="text" id="b58-input" placeholder="Enter hex to encode">
+            <button data-run="testBase58Encode">Encode</button>
+            <button data-run="testBase58Decode">Decode</button>
+        </div>
+        <div class="output" id="b58-output"></div>
+    </div>
+
+    <!-- Base58Check -->
+    <div class="test-section">
+        <h4>Base58Check (with checksum)</h4>
+        <div class="test-row">
+            <input type="text" id="b58check-input" placeholder="Enter hex payload">
+            <button data-run="testBase58CheckEncode">Encode</button>
+            <button data-run="testBase58CheckDecode">Decode</button>
+        </div>
+        <div class="output" id="b58check-output"></div>
+    </div>
+
+    <!-- Bech32 -->
+    <div class="test-section">
+        <h4>Bech32 Encoding/Decoding</h4>
+        <div class="test-row">
+            <input type="text" id="bech32-input" placeholder="Bech32 address">
+            <button data-run="testBech32Decode">Decode</button>
+        </div>
+        <div class="test-row">
+            <input type="text" id="bech32-hrp" placeholder="HRP (e.g., bc)" value="bc" style="max-width: 80px;">
+            <input type="text" id="bech32-data" placeholder="Hex data to encode">
+            <button data-run="testBech32Encode">Encode</button>
+        </div>
+        <div class="output" id="bech32-output"></div>
+    </div>
+
+    <!-- Hashing -->
+    <div class="test-section">
+        <h4>Hash Functions</h4>
+        <div class="test-row">
+            <input type="text" id="hash-input" placeholder="Enter text or hex" value="hello">
+            <select id="hash-type">
+                <option value="sha256">SHA256 (text)</option>
+                <option value="sha256hex">SHA256 (hex input)</option>
+                <option value="hash160">Hash160 (hex input)</option>
+                <option value="ripemd160">RIPEMD160 (hex input)</option>
+                <option value="keccak256">Keccak-256 (hex input)</option>
+                <option value="blake2b-256">Blake2b-256 (hex input)</option>
+                <option value="blake2b-512">Blake2b-512 (hex input)</option>
+                <option value="md5">MD5 (text)</option>
+            </select>
+            <button data-run="testHash">Hash</button>
+        </div>
+        <div class="output" id="hash-output"></div>
+    </div>
+
+    <!-- AES Encryption -->
+    <div class="test-section">
+        <h4>AES-GCM Encryption/Decryption</h4>
+        <div class="test-row">
+            <input type="text" id="aes-plaintext" placeholder="Plaintext" value="Hello, World!" style="flex: 2;">
+            <input type="text" id="aes-password" placeholder="Password (16 chars)" value="mypassword123456">
+        </div>
+        <div class="test-row">
+            <button data-run="testAesEncrypt">Encrypt</button>
+            <button data-run="testAesDecrypt">Decrypt</button>
+        </div>
+        <div class="note">Password is padded/trimmed to 16 bytes and converted to base64 for AES-128</div>
+        <div class="output" id="aes-output"></div>
+    </div>
+
+    <!-- LNURL -->
+    <div class="test-section">
+        <h4>LNURL (Lightning Network)</h4>
+        <div class="test-row">
+            <input type="text" id="lnurl-decode-input" placeholder="Enter LNURL to decode" value="">
+            <button data-run="testLnurlDecode">Decode</button>
+        </div>
+        <div class="test-row">
+            <input type="text" id="lnurl-encode-input" placeholder="Enter URL to encode" value="">
+            <button data-run="testLnurlEncode">Encode</button>
+        </div>
+        <div class="output" id="lnurl-output"></div>
+    </div>
+
+    <!-- Script Hash -->
+    <div class="test-section">
+        <h4>Address → Script Hash (Electrum format)</h4>
+        <div class="test-row">
+            <input type="text" id="scripthash-input" placeholder="Bitcoin/Litecoin address">
+            <button data-run="testScriptHash">Get Script Hash</button>
+        </div>
+        <div class="output" id="scripthash-output"></div>
+    </div>
+
+    <!-- String Utilities -->
+    <div class="test-section">
+        <h4>String Utilities (BIP39 helpers)</h4>
+        <div class="test-row">
+            <input type="text" id="string-input" placeholder="Enter string" value="  Hello   World  ">
+            <button data-run="testStringUtils">Process</button>
+        </div>
+        <div class="output" id="string-output"></div>
+    </div>
+
+    <!-- BigInt / Number Conversion -->
+    <div class="test-section">
+        <h4>Hex ↔ Number Conversion</h4>
+        <div class="test-row">
+            <input type="text" id="bigint-input" placeholder="Enter hex or decimal number" value="ffffffff">
+            <button data-run="testBigIntConvert">Convert</button>
+        </div>
+        <div class="output" id="bigint-output"></div>
+    </div>
+
+    <!-- Modular Arithmetic -->
+    <div class="test-section">
+        <h4>Modular Arithmetic (secp256k1)</h4>
+        <div class="test-row">
+            <input type="text" id="mod-a" placeholder="Value a (hex)" value="ff" style="flex: 1;">
+            <select id="mod-op" style="width: 120px;">
+                <option value="mod">a mod P</option>
+                <option value="invert">invert(a)</option>
+                <option value="sqrt">sqrt(a)</option>
+            </select>
+            <button data-run="testModArith">Calculate</button>
+        </div>
+        <div class="note">Uses secp256k1 prime P = 2²⁵⁶ - 2³² - 977</div>
+        <div class="output" id="mod-output"></div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="../assets/js/lib/sjcl.js"></script>
+    <script src="../assets/js/lib/crypto_utils.js"></script>
+    <script src="crypto_utils_tests.js"></script>
+</body>
+</html>

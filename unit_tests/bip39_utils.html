@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+    <base target="_blank">
+    <script src="test_page.js"></script>
+    <title>BIP39 Utils - Interactive Test Suite</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, sans-serif;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #1a1a2e;
+            color: #eee;
+            line-height: 1.6;
+        }
+        h1 { color: #00d4ff; margin-bottom: 5px; }
+        h2 { color: #00d4ff; border-bottom: 1px solid #333; padding-bottom: 10px; margin-top: 30px; }
+        h3 { color: #888; margin: 0 0 20px 0; font-weight: normal; }
+        .test-section {
+            background: #16213e;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 15px 0;
+        }
+        .test-section h4 {
+            margin: 0 0 15px 0;
+            color: #fff;
+            font-size: 16px;
+        }
+        .test-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 10px;
+            align-items: center;
+        }
+        input, textarea, select {
+            background: #0f0f23;
+            border: 1px solid #333;
+            color: #fff;
+            padding: 10px;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 14px;
+        }
+        input { flex: 1; min-width: 200px; }
+        textarea { width: 100%; min-height: 80px; resize: vertical; }
+        button {
+            background: #00d4ff;
+            color: #000;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+        button:hover { background: #00a8cc; }
+        button.secondary {
+            background: #4a5568;
+            color: #fff;
+        }
+        button.secondary:hover { background: #5a6578; }
+        .output {
+            background: #0f0f23;
+            border: 1px solid #333;
+            border-radius: 4px;
+            padding: 15px;
+            margin-top: 10px;
+            font-family: monospace;
+            font-size: 13px;
+            word-break: break-all;
+            white-space: pre-wrap;
+        }
+        .success { color: #00ff88; }
+        .error { color: #ff4444; }
+        .info { color: #00d4ff; }
+        .warn { color: #ffaa00; }
+        #test-results {
+            background: #0f0f23;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+            font-family: monospace;
+            font-size: 13px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .test-pass { color: #00ff88; }
+        .test-fail { color: #ff4444; }
+        .test-count {
+            font-size: 18px;
+            margin-bottom: 15px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #333;
+        }
+        a { color: #00d4ff; }
+        .note {
+            background: #1e3a5f;
+            border-left: 3px solid #00d4ff;
+            padding: 10px 15px;
+            margin: 10px 0;
+            font-size: 13px;
+        }
+        .warning {
+            background: #3f2e1e;
+            border-left: 3px solid #ffaa00;
+            padding: 10px 15px;
+            margin: 10px 0;
+            font-size: 13px;
+        }
+        .phrase-display {
+            background: #0f0f23;
+            border: 2px solid #00d4ff;
+            border-radius: 8px;
+            padding: 15px;
+            font-size: 16px;
+            letter-spacing: 1px;
+            text-align: center;
+            margin: 10px 0;
+        }
+        .word-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin: 10px 0;
+        }
+        .word-item {
+            background: #16213e;
+            padding: 8px;
+            border-radius: 4px;
+            text-align: center;
+            font-family: monospace;
+        }
+        .word-num {
+            color: #666;
+            font-size: 10px;
+        }
+        .derivation-path {
+            font-family: monospace;
+            background: #0f0f23;
+            padding: 4px 8px;
+            border-radius: 4px;
+            display: inline-block;
+        }
+    </style>
+</head>
+<body>
+    <h1>🔑 BIP39 Utils</h1>
+    <h3>Standalone BIP39/BIP32 HD Wallet Library v<span id="version"></span></h3>
+    
+    <div class="note">
+        <strong>Dependencies:</strong> 
+        <a href="https://github.com/bitrequest/bitrequest.github.io/blob/master/assets/js/lib/sjcl.js">sjcl.js</a> → 
+        <a href="https://github.com/bitrequest/bitrequest.github.io/blob/master/assets/js/lib/crypto_utils.js">crypto_utils.js</a> → 
+        <a href="https://github.com/bitrequest/bitrequest.github.io/blob/master/assets/js/lib/bip39_utils.js">bip39_utils.js</a><br>
+        <strong>Test phrase:</strong> <a href="https://github.com/bitcoinbook/bitcoinbook/blob/f8b883dcd4e3d1b9adf40fed59b7e898fbd9241f/ch05.asciidoc">army van defense carry jealous true garbage claim echo media make crunch</a><br>
+        <strong>Repository:</strong> <a href="https://github.com/bitrequest/bip39-utils-js">github.com/bitrequest/bip39-utils-js</a>
+    </div>
+
+    <div class="warning">
+        ⚠️ <strong>Security Warning:</strong> Never enter real seed phrases on websites. This tool is for testing and educational purposes only.
+    </div>
+
+    <!-- Automated Tests -->
+    <h2>🧪 Automated Unit Tests</h2>
+    <button data-run="runAllTests">Run All Tests</button>
+    <div id="test-results"></div>
+
+    <!-- Interactive Tools -->
+    <h2>🛠️ Interactive Tools</h2>
+
+    <!-- Generate Mnemonic -->
+    <div class="test-section">
+        <h4>Generate New Mnemonic Phrase</h4>
+        <div class="test-row">
+            <select id="word-count">
+                <option value="12" selected>12 words (128-bit)</option>
+                <option value="15">15 words (160-bit)</option>
+                <option value="18">18 words (192-bit)</option>
+                <option value="21">21 words (224-bit)</option>
+                <option value="24">24 words (256-bit)</option>
+            </select>
+            <button data-run="generateMnemonic">Generate Mnemonic</button>
+        </div>
+        <div class="output" id="generate-output"></div>
+    </div>
+
+    <!-- Validate Mnemonic -->
+    <div class="test-section">
+        <h4>Validate Mnemonic Phrase</h4>
+        <div class="test-row">
+            <textarea id="validate-input" placeholder="Enter 12/15/18/21/24 word mnemonic phrase"></textarea>
+        </div>
+        <div class="test-row">
+            <button data-run="validateMnemonic">Validate</button>
+            <button class="secondary" data-run="useTestPhrase">Use Test Phrase</button>
+        </div>
+        <div class="output" id="validate-output"></div>
+    </div>
+
+    <!-- Mnemonic to Seed -->
+    <div class="test-section">
+        <h4>Mnemonic → Seed (PBKDF2)</h4>
+        <div class="test-row">
+            <textarea id="seed-mnemonic" placeholder="Enter mnemonic phrase"></textarea>
+        </div>
+        <div class="test-row">
+            <input type="text" id="seed-passphrase" placeholder="Optional BIP39 passphrase">
+        </div>
+        <div class="test-row">
+            <button data-run="mnemonicToSeed">Generate Seed</button>
+            <button class="secondary" data-run="useTestPhraseForSeed">Use Test Phrase</button>
+        </div>
+        <div class="output" id="seed-output"></div>
+    </div>
+
+    <!-- Seed to Root Key -->
+    <div class="test-section">
+        <h4>Seed → Master Root Key (HMAC-SHA512)</h4>
+        <div class="test-row">
+            <textarea id="rootkey-seed" placeholder="Enter 128-character hex seed"></textarea>
+        </div>
+        <div class="test-row">
+            <button data-run="seedToRootKey">Get Root Key</button>
+            <button class="secondary" data-run="useTestSeed">Use Test Seed</button>
+        </div>
+        <div class="output" id="rootkey-output"></div>
+    </div>
+
+    <!-- BIP32 Derivation -->
+    <div class="test-section">
+        <h4>BIP32 Key Derivation</h4>
+        <div class="test-row">
+            <input type="text" id="derive-key" placeholder="64-char hex private key (master key)">
+        </div>
+        <div class="test-row">
+            <input type="text" id="derive-chaincode" placeholder="64-char hex chain code">
+        </div>
+        <div class="test-row">
+            <input type="text" id="derive-path-base" value="m/84'/0'/0'/0/" readonly style="width: 200px; background: #1a1a2e; color: #888;">
+            <input type="number" id="derive-path-index" value="0" min="0" max="999" style="width: 70px;" data-change="deriveKeyIfReady">
+            <select id="derive-coin" data-change="updateDerivePath">
+                <option value="bitcoin-segwit" data-path="m/84'/0'/0'/0/">Bitcoin SegWit</option>
+                <option value="bitcoin" data-path="m/44'/0'/0'/0/">Bitcoin Legacy</option>
+                <option value="litecoin-segwit" data-path="m/84'/2'/0'/0/">Litecoin SegWit</option>
+                <option value="litecoin" data-path="m/44'/2'/0'/0/">Litecoin Legacy</option>
+                <option value="dogecoin" data-path="m/44'/3'/0'/0/">Dogecoin</option>
+                <option value="dash" data-path="m/44'/5'/0'/0/">Dash</option>
+                <option value="ethereum" data-path="m/44'/60'/0'/0/">Ethereum</option>
+                <option value="bitcoin-cash" data-path="m/44'/145'/0'/0/">Bitcoin Cash</option>
+                <option value="kaspa" data-path="m/44'/111111'/0'/0/">Kaspa</option>
+            </select>
+        </div>
+        <div class="test-row">
+            <button data-run="deriveKey">Derive Key</button>
+            <button class="secondary" data-run="useTestRootKey">Use Test Root Key</button>
+        </div>
+        <div class="output" id="derive-output"></div>
+    </div>
+
+    <!-- Batch Derivation -->
+    <div class="test-section">
+        <h4>Batch Address Derivation</h4>
+        <div class="test-row">
+            <textarea id="batch-mnemonic" placeholder="Enter mnemonic phrase"></textarea>
+        </div>
+        <div class="test-row">
+            <select id="batch-coin">
+                <option value="bitcoin-segwit">Bitcoin SegWit</option>
+                <option value="bitcoin">Bitcoin Legacy</option>
+                <option value="litecoin-segwit">Litecoin SegWit</option>
+                <option value="litecoin">Litecoin Legacy</option>
+                <option value="dogecoin">Dogecoin</option>
+                <option value="dash">Dash</option>
+                <option value="ethereum">Ethereum</option>
+                <option value="bitcoin-cash">Bitcoin Cash</option>
+                <option value="kaspa">Kaspa</option>
+            </select>
+            <input type="number" id="batch-count" value="5" min="1" max="20" style="width: 80px;">
+            <button data-run="batchDerive">Derive Addresses</button>
+        </div>
+        <div class="test-row">
+            <button class="secondary" data-run="useTestPhraseForBatch">Use Test Phrase</button>
+        </div>
+        <div class="output" id="batch-output"></div>
+    </div>
+
+    <!-- Generate xPubs -->
+    <div class="test-section">
+        <h4>Generate Extended Public Keys (xpub/zpub)</h4>
+        <div class="test-row">
+            <textarea id="xpub-gen-mnemonic" placeholder="Enter mnemonic phrase"></textarea>
+        </div>
+        <div class="test-row">
+            <button data-run="generateAllXpubs">Generate xPubs</button>
+            <button class="secondary" data-run="useTestPhraseForXpubs">Use Test Phrase</button>
+        </div>
+        <div class="output" id="xpub-gen-output"></div>
+    </div>
+
+    <!-- xPub Parsing -->
+    <div class="test-section">
+        <h4>Parse Extended Public Key (xpub/zpub)</h4>
+        <div class="test-row">
+            <textarea id="xpub-input" placeholder="Enter xpub, ypub, or zpub"></textarea>
+        </div>
+        <div class="test-row">
+            <button data-run="parseXpub">Parse xPub</button>
+            <label style="margin-left: 10px; color: #888;">Index:</label>
+            <input type="number" id="xpub-index" value="0" min="0" max="999" style="width: 80px;">
+        </div>
+        <div class="output" id="xpub-output"></div>
+    </div>
+
+    <!-- Spark Keys Derivation -->
+    <div class="test-section">
+        <h4>⚡ Spark Keys Derivation (seed → derive_spark_keys)</h4>
+        <div class="note" style="margin-bottom: 12px;">
+            Derives 5 key pairs for the <a href="https://spark.info" target="_blank">Spark</a> protocol via BIP32 paths rooted at <span class="derivation-path">m/1073373'/{account}'</span>. Outputs identity, signing, deposit, static_deposit, and htlc keys plus the Spark address.
+        </div>
+        <div class="test-row">
+            <textarea id="spark-mnemonic" placeholder="Enter mnemonic phrase"></textarea>
+        </div>
+        <div class="test-row">
+            <label style="color: #888; white-space: nowrap;">Account #</label>
+            <input type="number" id="spark-account" value="1" min="0" max="999" style="width: 80px;">
+            <button data-run="deriveSparkKeys">Derive Spark Keys</button>
+            <button class="secondary" data-run="useTestPhraseForSpark">Use Test Phrase</button>
+        </div>
+        <div class="output" id="spark-output"></div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="../assets/js/lib/sjcl.js"></script>
+    <script src="../assets/js/lib/crypto_utils.js"></script>
+    <script src="../assets/js/lib/bip39_utils.js"></script>
+    <script src="bip39_utils_tests.js"></script>
+</body>
+</html>

@@ -1,0 +1,482 @@
+/*
+ *  Glassy
+ *  Frosted panels floating over a slowly warping colour field.
+ */
+
+/* Keyframe Animations */
+@keyframes glassy-drift-a {
+    0% {
+        transform: translate3d(-4%, -3%, 0) rotate(0deg) scale(1, 1);
+    }
+
+    50% {
+        transform: translate3d(3%, 4%, 0) rotate(14deg) scale(1.18, 0.92);
+    }
+
+    100% {
+        transform: translate3d(5%, -4%, 0) rotate(-10deg) scale(0.94, 1.14);
+    }
+}
+
+@keyframes glassy-drift-b {
+    0% {
+        transform: translate3d(4%, 3%, 0) rotate(8deg) scale(1.1, 0.95);
+    }
+
+    50% {
+        transform: translate3d(-5%, -2%, 0) rotate(-12deg) scale(0.92, 1.16);
+    }
+
+    100% {
+        transform: translate3d(-2%, 5%, 0) rotate(18deg) scale(1.15, 1);
+    }
+}
+
+/* Body and base background */
+html {
+    background-color: #0a0f1f;
+}
+
+body {
+    background: transparent;
+    color: rgba(236, 240, 255, 0.86);
+}
+
+/* Warping colour field: two oversized layers drifting against each other.
+   Transform-only, so it stays on the compositor. */
+body::before,
+body::after {
+    content: "";
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    width: 170vmax;
+    height: 170vmax;
+    margin: -85vmax 0 0 -85vmax;
+    pointer-events: none;
+    z-index: -1;
+    will-change: transform;
+}
+
+body::before {
+    background:
+        radial-gradient(closest-side at 34% 38%, rgba(0, 190, 170, 0.55), rgba(0, 190, 170, 0) 100%),
+        radial-gradient(closest-side at 66% 60%, rgba(96, 84, 240, 0.55), rgba(96, 84, 240, 0) 100%);
+    background-size: 62% 62%, 70% 70%;
+    background-position: 22% 30%, 78% 72%;
+    background-repeat: no-repeat;
+    animation: glassy-drift-a 34s ease-in-out infinite alternate;
+}
+
+body::after {
+    background:
+        radial-gradient(closest-side at 60% 36%, rgba(236, 72, 153, 0.30), rgba(236, 72, 153, 0) 100%),
+        radial-gradient(closest-side at 40% 64%, rgba(40, 130, 255, 0.42), rgba(40, 130, 255, 0) 100%);
+    background-size: 56% 56%, 66% 66%;
+    background-position: 74% 26%, 26% 76%;
+    background-repeat: no-repeat;
+    animation: glassy-drift-b 46s ease-in-out infinite alternate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    body::before,
+    body::after {
+        animation: none;
+    }
+}
+
+#home {
+    background-color: transparent;
+}
+
+#startscreen {
+    background-color: rgba(10, 15, 31, 0.55);
+    -webkit-backdrop-filter: blur(28px) saturate(160%);
+    backdrop-filter: blur(28px) saturate(160%);
+}
+
+/* Header and navigation background */
+header,
+#fixednav {
+    background-color: rgba(255, 255, 255, 0.07);
+    -webkit-backdrop-filter: blur(22px) saturate(170%);
+    backdrop-filter: blur(22px) saturate(170%);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 8px 30px rgba(0, 0, 0, 0.22);
+}
+
+/* Heading styles */
+.heading {
+    padding-bottom: 1.3em;
+    color: #fff;
+}
+
+/* Glass panels.
+   No backdrop blur here on purpose: the field behind is already smooth, and
+   blurring full-height lists on every animation frame is wasted GPU time. */
+.currencylist,
+.content>.applist,
+.content>.requestlist {
+    width: calc(100% - 2em);
+    margin-left: 1em;
+    margin-right: 1em;
+    background: linear-gradient(160deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.045) 45%, rgba(255, 255, 255, 0.07));
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 22px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 -1px 0 rgba(255, 255, 255, 0.05), 0 18px 40px rgba(0, 0, 0, 0.28);
+    overflow: hidden;
+}
+
+.currencylist {
+    margin-left: auto;
+    margin-right: auto;
+    padding: 2em 0.5em 1em 0.5em;
+}
+
+.content>.applist:empty,
+.content>.requestlist:empty {
+    display: none;
+}
+
+.content>.applist:not(:has(li)),
+.content>.requestlist:not(:has(li)) {
+    display: none;
+}
+
+.content>.applist>li:last-child,
+.content>.requestlist>li:last-child {
+    border-bottom: none;
+}
+
+/* Request list item backgrounds */
+.requestlist>li.rqli,
+.requestlist>li .brmarker {
+    background-color: transparent;
+}
+
+.requestlist>li .brstatuspanel {
+    background-color: rgba(14, 20, 40, 0.86);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+}
+
+.requestlist>li.rqli:nth-child(odd) {
+    background-color: rgba(255, 255, 255, 0.035);
+}
+
+.requestlist>li.requestoutgoing.visible_request {
+    background-color: rgba(90, 220, 150, 0.10);
+}
+
+.requestlist>li.requestoutgoing.visible_request .brstatuspanel {
+    background-color: rgba(18, 44, 38, 0.88);
+}
+
+.requestlist>li.requestoutgoing .brmarker {
+    background-color: rgba(90, 220, 150, 0.65);
+}
+
+.requestlist>li.requestlocal.visible_request {
+    background-color: rgba(90, 160, 255, 0.12);
+}
+
+.requestlist>li.requestlocal.visible_request .brstatuspanel {
+    background-color: rgba(18, 30, 58, 0.88);
+}
+
+.requestlist>li.requestlocal .brmarker {
+    background-color: rgba(90, 160, 255, 0.7);
+}
+
+.liwrap {
+    color: rgba(226, 232, 250, 0.72);
+}
+
+/* Popup backdrops: light tint instead of 60% black; main stays blurred */
+#popup.active,
+#optionspop.active,
+#sharepopup.active {
+    background-color: rgba(8, 12, 28, 0.2);
+}
+
+/* Dialogs: same dark glass as the panels, with a real backdrop blur */
+#dialog {
+    background:
+        linear-gradient(160deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.05) 45%, rgba(255, 255, 255, 0.08)),
+        rgba(16, 22, 44, 0.55);
+    -webkit-backdrop-filter: blur(30px) saturate(170%);
+    backdrop-filter: blur(30px) saturate(170%);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 -1px 0 rgba(255, 255, 255, 0.05), 0 30px 60px rgba(0, 0, 0, 0.4);
+}
+
+#dialogbody {
+    color: rgba(236, 240, 255, 0.9);
+}
+
+#lnsettingsbox .ln_info_wrap .lni_dat,
+#lnsettingsbox .ln_info_wrap .spark_qr p {
+    color: rgba(236, 240, 255, 0.85);
+}
+
+#dialogbody .popform h3 {
+    color: rgba(236, 240, 255, 0.75);
+}
+
+#dialogbody input {
+    color: #fff;
+    background-color: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 0.6em;
+}
+
+#dialogbody input:focus {
+    background-color: rgba(255, 255, 255, 0.12);
+    border-color: rgba(47, 214, 195, 0.6);
+}
+
+#dialogbody #apikeyformbox input {
+    color: rgba(236, 240, 255, 0.6);
+}
+
+#popup input::-webkit-input-placeholder {
+    color: rgba(236, 240, 255, 0.35);
+}
+
+#popup input::-moz-placeholder {
+    color: rgba(236, 240, 255, 0.35);
+}
+
+#popup .selectarrows,
+#popup .qrscanner {
+    background: none;
+}
+
+#popup .selectbox .options {
+    background-color: rgba(18, 24, 46, 0.94);
+    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+#popup .selectbox .options span,
+#popup .selectbox .options .opt_icon_box {
+    background-color: transparent;
+}
+
+#popup .selectbox .options span {
+    color: rgba(236, 240, 255, 0.85);
+    border-color: rgba(255, 255, 255, 0.08);
+}
+
+#popup .selectbox .options>.optionwrap.show>span,
+#popup .selectbox .options>.optionwrap.show>.opt_icon_box {
+    background-color: rgba(47, 214, 195, 0.16);
+}
+
+#popup .selectbox .options .opt_icon_box .opt_icon,
+#dialogbody .optionwrap .cstat {
+    color: rgba(236, 240, 255, 0.55);
+}
+
+#rpc_input .c_stat {
+    background-color: rgba(18, 24, 46, 0.7);
+    color: rgba(236, 240, 255, 0.55);
+}
+
+#popup .cb_wrap .checkbox:before {
+    color: rgba(236, 240, 255, 0.6) !important;
+}
+
+#formbox_ul li,
+#dialogbody .conf_options li {
+    border-bottom-color: rgba(255, 255, 255, 0.12);
+}
+
+#formbox_ul>li:last-child {
+    border-bottom-color: transparent;
+}
+
+#ecsv_options>li>span {
+    color: rgba(236, 240, 255, 0.55);
+}
+
+#backupactions {
+    background-color: transparent;
+}
+
+/* Base relied on the opaque #backupactions to cover the default buttons */
+#dialog:has(#backupactions) #actions {
+    visibility: hidden;
+}
+
+#popup .switchpanel:not(.true) {
+    background-color: rgba(255, 255, 255, 0.16);
+    box-shadow: 0 0 0 0.15em rgba(255, 255, 255, 0.22);
+}
+
+#proxy_info {
+    color: rgba(236, 240, 255, 0.6);
+}
+
+#proxy_info a {
+    color: #2fd6c3;
+}
+
+/* Payment card: both faces get the dialog glass.
+   Base backface-visibility already stops the hidden face from painting, so the
+   translucent faces never show each other. No backdrop-filter: it's unreliable
+   inside a preserve-3d flip, so the page behind is blurred harder instead. */
+#payment.active {
+    background-color: rgba(8, 12, 28, 0.2);
+}
+
+.blurmain_payment #mainwrap,
+.blurmain_payment #fixednav {
+    filter: blur(14px);
+}
+
+#request_front,
+#request_back {
+    background:
+        linear-gradient(160deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.05) 45%, rgba(255, 255, 255, 0.08)),
+        rgba(16, 22, 44, 0.62);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 -1px 0 rgba(255, 255, 255, 0.05), 0 30px 60px rgba(0, 0, 0, 0.4);
+    -webkit-backface-visibility: hidden;
+}
+
+/* QR keeps a white tile so it has a quiet zone and stays scannable */
+#request_front .qrcode {
+    background-color: #fff;
+    padding: 0.7em;
+    border-radius: 1em;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.3);
+}
+
+#paymentdialogbox,
+#paymentdialogbox .mirrordiv>input,
+#shareccinputmirror input,
+#ccamountbox,
+#paymentdialogbox.showcc #currencynamebox,
+#paymentdialogbox.showcc #currencynamebox input,
+#backwraptop,
+#shareform label,
+#fallback_address #fb_addr,
+#paymentdialogbox .brstatuspanel p {
+    color: rgba(236, 240, 255, 0.6);
+}
+
+#amountbreak input,
+#sharetitle,
+#requestnamep,
+#paymentdialogbox .brstatuspanel h2 {
+    color: #fff;
+}
+
+#paymentaddress,
+#paymentaddress_lnd,
+#paymentdialogbox .brstatuspanel span.receivedcrypto,
+#statusbox {
+    color: rgba(236, 240, 255, 0.85);
+}
+
+#apisrc,
+#xratestats,
+#fallback_address,
+#paymentdialogbox .networks ul {
+    color: rgba(236, 240, 255, 0.45);
+}
+
+#paymentdialogbox input::placeholder {
+    color: rgba(236, 240, 255, 0.3);
+}
+
+#paymentdialogbox input::-webkit-input-placeholder {
+    color: rgba(236, 240, 255, 0.3);
+}
+
+#paymentdialogbox .linkcolor,
+#paymentdialogbox .poweredby a,
+#shareform input {
+    color: #2fd6c3;
+}
+
+#paymentdialogbox .actionbar>div {
+    border-bottom-color: rgba(47, 214, 195, 0.3);
+}
+
+/* Base painted the back status panel opaque to cover the form beneath it */
+#backwrapbottom .brstatuspanel {
+    background-color: transparent;
+}
+
+#paymentdialogbox.transacting #backwrapbottom>:not(.brstatuspanel) {
+    visibility: hidden;
+}
+
+#paymentdialogbox .time_panel {
+    border-color: rgba(255, 255, 255, 0.14);
+}
+
+#paymentdialogbox .time_bar {
+    background-color: rgba(255, 255, 255, 0.3);
+}
+
+/* Full-screen overlays that base styles paint in the default slate */
+#pin_admin,
+#sd_panel,
+#lockscreen #phrasewrap,
+#optionspop.pin {
+    background-color: #0d1326;
+}
+
+#optionspop.fadebg {
+    background-color: rgba(255, 255, 255, 0);
+}
+
+#app_panel,
+#topnotify {
+    background-color: rgba(10, 15, 31, 0.6);
+    -webkit-backdrop-filter: blur(22px) saturate(170%);
+    backdrop-filter: blur(22px) saturate(170%);
+    border-color: rgba(255, 255, 255, 0.16);
+}
+
+/* Link colors */
+#toseed,
+.linkcolor,
+.selectarrows,
+.qrscanner,
+.ref {
+    color: #009e8e;
+}
+
+#dialogbody h2:before,
+#actions div,
+#dialog .customtrigger,
+#canceldialog,
+#backupcd,
+#backupactions .util_icon,
+#popup .linkcolor,
+#popup .selectarrows,
+#popup .qrscanner,
+#popup .ref,
+.page .linkcolor,
+.page .ref {
+    color: #2fd6c3;
+}
+
+.button,
+.alias {
+    background: linear-gradient(160deg, rgba(60, 225, 205, 0.85), rgba(0, 151, 136, 0.78));
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 10px 24px rgba(0, 120, 110, 0.35);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+}
+
+.alias {
+    color: rgba(255, 255, 255, 0);
+}

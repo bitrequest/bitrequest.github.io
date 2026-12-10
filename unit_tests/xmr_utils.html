@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+    <base target="_blank">
+    <script src="test_page.js"></script>
+    <title>XmrUtils - Monero Utilities Test Suite</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, sans-serif;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #1a1a2e;
+            color: #eee;
+            line-height: 1.6;
+        }
+        h1 { color: #ff6600; margin-bottom: 5px; }
+        h2 { color: #ff6600; border-bottom: 1px solid #333; padding-bottom: 10px; margin-top: 30px; }
+        h3 { color: #888; margin: 0 0 20px 0; font-weight: normal; }
+        .test-section {
+            background: #16213e;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 15px 0;
+        }
+        .test-section h4 {
+            margin: 0 0 15px 0;
+            color: #fff;
+            font-size: 16px;
+        }
+        .test-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 10px;
+            align-items: center;
+        }
+        input, textarea, select {
+            background: #0f0f23;
+            border: 1px solid #333;
+            color: #fff;
+            padding: 10px;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 14px;
+        }
+        input { flex: 1; min-width: 200px; }
+        textarea { width: 100%; min-height: 80px; resize: vertical; }
+        button {
+            background: #ff6600;
+            color: #fff;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+        button:hover { background: #cc5200; }
+        .output {
+            background: #0f0f23;
+            border: 1px solid #333;
+            border-radius: 4px;
+            padding: 15px;
+            margin-top: 10px;
+            font-family: monospace;
+            font-size: 13px;
+            word-break: break-all;
+            white-space: pre-wrap;
+        }
+        .success { color: #00ff88; }
+        .error { color: #ff4444; }
+        .info { color: #ff6600; }
+        .warn { color: #ffaa00; }
+        .muted { color: #888; }
+        #test-results {
+            background: #0f0f23;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+            font-family: monospace;
+            font-size: 13px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .test-pass { color: #00ff88; }
+        .test-fail { color: #ff4444; }
+        .test-count {
+            font-size: 18px;
+            margin-bottom: 15px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #333;
+        }
+        a { color: #ff6600; }
+        .note {
+            background: #3d2814;
+            border-left: 3px solid #ff6600;
+            padding: 10px 15px;
+            margin: 10px 0;
+            font-size: 13px;
+        }
+        .warning {
+            background: #3d1414;
+            border-left: 3px solid #ff4444;
+            padding: 10px 15px;
+            margin: 10px 0;
+            font-size: 13px;
+        }
+    </style>
+</head>
+<body>
+    <h1>🔶 XmrUtils</h1>
+    <h3>Standalone Monero Cryptocurrency Utilities v<span id="version"></span></h3>
+    
+    <div class="note">
+        <strong>Dependencies:</strong> <a href="https://github.com/bitrequest/bitrequest.github.io/blob/master/assets/js/lib/sjcl.js">sjcl.js</a> → <a href="https://github.com/bitrequest/bitrequest.github.io/blob/master/assets/js/lib/crypto_utils.js">crypto_utils.js</a> → <a href="https://github.com/bitrequest/bitrequest.github.io/blob/master/assets/js/lib/xmr_utils.js">xmr_utils.js</a><br>
+        <strong>Test phrase:</strong> <a href="https://github.com/bitcoinbook/bitcoinbook/blob/f8b883dcd4e3d1b9adf40fed59b7e898fbd9241f/ch05.asciidoc">army van defense carry jealous true garbage claim echo media make crunch</a><br>
+        <strong>Repository:</strong> <a href="https://github.com/bitrequest/xmr-utils-js">github.com/bitrequest/xmr-utils-js</a>
+    </div>
+
+    <div class="warning">
+        <strong>⚠️ Security Notice:</strong> Never use test keys with real funds. These examples use well-known test vectors only.
+    </div>
+
+    <!-- Automated Tests -->
+    <h2>🧪 Automated Unit Tests</h2>
+    <button data-run="runAllTests">Run All Tests</button>
+    <div id="test-results"></div>
+
+    <!-- Interactive Tools -->
+    <h2>🛠️ Interactive Tools</h2>
+
+    <!-- Key Derivation -->
+    <div class="test-section">
+        <h4>Secret Spend Key → Full Wallet Keys</h4>
+        <div class="test-row">
+            <input type="text" id="ssk-input" placeholder="32-byte hex secret spend key or Monero Address" value="">
+            <button data-run="testDeriveKeys">Derive Keys</button>
+        </div>
+        <div class="note">Enter a secret spend key to derive full wallet keys, or a Monero address to extract public keys</div>
+        <div class="output" id="derive-output"></div>
+    </div>
+
+    <!-- Address Validation -->
+    <div class="test-section">
+        <h4>Monero Address → View Key Extraction</h4>
+        <div class="test-row">
+            <input type="text" id="addr-input" placeholder="Monero address (95 chars)" value="">
+            <button data-run="testAddressInfo">Extract Info</button>
+        </div>
+        <div class="output" id="addr-output"></div>
+    </div>
+
+    <!-- Subaddress Generation -->
+    <div class="test-section">
+        <h4>Generate Subaddresses</h4>
+        <div class="test-row">
+            <input type="text" id="subaddr-ssk" placeholder="Secret spend key" value="">
+            <input type="number" id="subaddr-index" placeholder="Index" value="0" style="max-width: 100px;">
+            <button data-run="testSubaddress">Generate</button>
+        </div>
+        <div class="note">Index 0 = main address, Index 1+ = subaddresses</div>
+        <div class="output" id="subaddr-output"></div>
+    </div>
+
+    <!-- Secret Spend Key Generation -->
+    <div class="test-section">
+        <h4>Generate Random Secret Spend Key</h4>
+        <div class="test-row">
+            <button data-run="testGenerateKey">Generate New Key</button>
+        </div>
+        <div class="output" id="keygen-output"></div>
+    </div>
+
+    <!-- Mnemonic Seed -->
+    <div class="test-section">
+        <h4>Secret Spend Key → Mnemonic Words</h4>
+        <div class="test-row">
+            <input type="text" id="mnemonic-ssk" placeholder="Secret spend key (hex)" value="">
+            <button data-run="testMnemonicFromKey">Key → Mnemonic</button>
+        </div>
+        <div class="output" id="mnemonic-output"></div>
+    </div>
+
+    <!-- Mnemonic to Secret Spend Key -->
+    <div class="test-section">
+        <h4>Mnemonic Words → Secret Spend Key</h4>
+        <div class="test-row">
+            <textarea id="mnemonic-words" placeholder="Enter 25-word Monero mnemonic" rows="3"></textarea>
+        </div>
+        <div class="test-row">
+            <button data-run="testKeyFromMnemonic">Mnemonic → Key</button>
+        </div>
+        <div class="note">Converts a 25-word Monero mnemonic back to the secret spend key (with checksum verification)</div>
+        <div class="output" id="mnemonic-to-key-output"></div>
+    </div>
+
+    <!-- Payment ID -->
+    <div class="test-section">
+        <h4>Payment ID Generation & Validation</h4>
+        <div class="test-row">
+            <input type="text" id="pid-input" placeholder="Payment ID (leave empty to generate)" value="">
+            <button data-run="testPaymentId">Generate/Validate</button>
+        </div>
+        <div class="note">Generates a random 16-character encrypted payment ID if empty</div>
+        <div class="output" id="pid-output"></div>
+    </div>
+
+    <!-- Base58 Encoding -->
+    <div class="test-section">
+        <h4>Monero Base58 Encoding</h4>
+        <div class="test-row">
+            <input type="text" id="b58-input" placeholder="Hex input" value="">
+            <button data-run="testBase58">Encode</button>
+        </div>
+        <div class="note">Monero uses a variant of Base58 with 8-byte blocks</div>
+        <div class="output" id="b58-output"></div>
+    </div>
+
+    <!-- Fasthash (Keccak) -->
+    <div class="test-section">
+        <h4>Fasthash (Keccak-256)</h4>
+        <div class="test-row">
+            <input type="text" id="fasthash-input" placeholder="Hex input" value="">
+            <button data-run="testFasthash">Hash</button>
+        </div>
+        <div class="output" id="fasthash-output"></div>
+    </div>
+
+    <!-- Scalar Reduction -->
+    <div class="test-section">
+        <h4>Scalar Reduction (sc_reduce32)</h4>
+        <div class="test-row">
+            <input type="text" id="scalar-input" placeholder="32-byte hex value" value="ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff">
+            <button data-run="testScalarReduce">Reduce</button>
+        </div>
+        <div class="note">Reduces a 32-byte value modulo the Ed25519 curve order l</div>
+        <div class="output" id="scalar-output"></div>
+    </div>
+
+    <!-- Point Operations -->
+    <div class="test-section">
+        <h4>Elliptic Curve Point Operations (Ed25519)</h4>
+        <div class="test-row">
+            <input type="text" id="point-scalar" placeholder="Scalar (hex)" value="0100000000000000000000000000000000000000000000000000000000000000">
+            <button data-run="testPointMultiply">Scalar × G</button>
+        </div>
+        <div class="note">Multiplies the Ed25519 base point G by the scalar</div>
+        <div class="output" id="point-output"></div>
+    </div>
+
+    <!-- CRC32 -->
+    <div class="test-section">
+        <h4>CRC-32 (for mnemonic checksum)</h4>
+        <div class="test-row">
+            <input type="text" id="crc-input" placeholder="Text input" value="test">
+            <button data-run="testCrc32">Calculate CRC</button>
+        </div>
+        <div class="output" id="crc-output"></div>
+    </div>
+
+    <!-- Byte/Number Utilities -->
+    <div class="test-section">
+        <h4>Byte/Number Utilities</h4>
+        <div class="test-row">
+            <input type="text" id="util-input" placeholder="Hex or number" value="">
+            <select id="util-type">
+                <option value="ed_bytes_to_number_le">ed_bytes_to_number_le (hex → number LE)/option>
+                <option value="xmr_number_to_hex">xmr_number_to_hex (number → hex)</option>
+                <option value="uint64_to_8be">uint64_to_8be (number → 8 bytes BE)</option>
+            </select>
+            <button data-run="testUtility">Convert</button>
+        </div>
+        <div class="output" id="util-output"></div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="../assets/js/lib/sjcl.js"></script>
+    <script src="../assets/js/lib/crypto_utils.js"></script>
+    <script src="../assets/js/lib/xmr_utils.js"></script>
+    <script src="xmr_utils_tests.js"></script>
+</body>
+</html>
