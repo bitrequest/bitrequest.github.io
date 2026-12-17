@@ -791,7 +791,13 @@ function decode_spark_address(address) {
     if (!Array.isArray(bytes) || bytes.length !== 35 || bytes[0] !== 0x0A || bytes[1] !== 0x21 || (bytes[2] !== 2 && bytes[2] !== 3)) {
         return false;
     }
-    return bytes_to_hex(bytes.slice(2));
+    const pubkey = bytes_to_hex(bytes.slice(2));
+    try {
+        expand_pub(pubkey);
+    } catch (e) {
+        return false;
+    }
+    return pubkey;
 }
 
 // Convenience: seed → Spark address (mainnet)

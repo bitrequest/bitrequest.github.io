@@ -106,7 +106,9 @@ function QrScanner(video, on_result, on_error) {
 	function decode() {
 		const side = Math.round(Math.min(video.videoWidth, video.videoHeight) * 0.9),
 			size = Math.min(side, 1000);
-		canvas.width = canvas.height = size;
+		if (canvas.width !== size) {
+			canvas.width = canvas.height = size;
+		}
 		context.drawImage(video, Math.round((video.videoWidth - side) / 2), Math.round((video.videoHeight - side) / 2), side, side, 0, 0, size, size);
 		const image = context.getImageData(0, 0, size, size);
 		worker = worker || new Worker("assets/js/lib/qr-scanner-worker.min.js");

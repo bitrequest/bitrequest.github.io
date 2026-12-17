@@ -955,16 +955,10 @@ function compile_backup_data(type) {
     if (pk_locked() && !bkey) { // locked seed: no silent fallback to a weaker backup lock
         return false;
     }
-    const bu_dat = {},
-        skip_keys = [
-            "bitrequest_symbols", "bitrequest_changes", "bitrequest_erc20tokens_init", "bitrequest_bufp",
-            "bitrequest_erc20tokens", "bitrequest_editurl", "bitrequest_recent_requests",
-            "bitrequest_backupfile_id", "bitrequest_appstore_dialog", "bitrequest_init",
-            "bitrequest_eth_l2_contracts", "bitrequest_k", "bitrequest_awl", "bitrequest_dat", "bitrequest_rt", "bitrequest_tp", "bitrequest_bpdat", "bitrequest_bk", "sameseed"
-        ];
+    const bu_dat = {};
     for (let key in localStorage) {
         const value = localStorage.getItem(key);
-        if (value === null || skip_keys.includes(key)) {
+        if (value === null || no_transfer_keys.includes(key)) {
             continue;
         }
         // Try to keep the original type if it’s JSON, otherwise store as string
@@ -1857,11 +1851,16 @@ function compare_seeds_callback(compare) {
 }
 
 // Transfers data from JSON backup to localStorage with optional seed phrase handling
-const no_import_keys = ["bitrequest_bpdat", "bitrequest_bk", "bitrequest_init", "bitrequest_k", "bitrequest_awl", "bitrequest_dat", "bitrequest_rt", "bitrequest_tp", "sameseed"];
+const no_transfer_keys = [ // never exported by backups or team invites, never accepted on import
+    "bitrequest_symbols", "bitrequest_changes", "bitrequest_erc20tokens_init", "bitrequest_bufp",
+    "bitrequest_erc20tokens", "bitrequest_editurl", "bitrequest_recent_requests",
+    "bitrequest_backupfile_id", "bitrequest_appstore_dialog", "bitrequest_init",
+    "bitrequest_eth_l2_contracts", "bitrequest_k", "bitrequest_awl", "bitrequest_dat", "bitrequest_rt", "bitrequest_tp", "bitrequest_bpdat", "bitrequest_bk", "sameseed"
+];
 
 function restore_storage(jsonobject) {
     $.each(jsonobject, function(key, value) {
-        if (!key.startsWith("bitrequest_") || no_import_keys.includes(key)) return;
+        if (!key.startsWith("bitrequest_") || no_transfer_keys.includes(key)) return;
         localStorage.setItem(key, JSON.stringify(value));
     });
     localStorage.removeItem("bitrequest_cashier");
@@ -3557,13 +3556,7 @@ function team_invite() {
 // Generates secure team configuration data package
 function compile_teaminvite() {
     const jsonfile = {},
-        skip_keys = [
-            "bitrequest_symbols", "bitrequest_changes", "bitrequest_erc20tokens_init", "bitrequest_bufp",
-            "bitrequest_erc20tokens", "bitrequest_editurl", "bitrequest_recent_requests",
-            "bitrequest_backupfile_id", "bitrequest_appstore_dialog", "bitrequest_init",
-            "bitrequest_eth_l2_contracts", "bitrequest_k", "bitrequest_awl", "bitrequest_dat", "bitrequest_rt", "bitrequest_tp", "bitrequest_bpdat",
-            "bitrequest_bk", "bitrequest_requests", "bitrequest_archive", "sameseed"
-        ],
+        skip_keys = [...no_transfer_keys, "bitrequest_requests", "bitrequest_archive"],
         currency_list = br_get_local("currencies", true),
         checked = [],
         unchecked = [];
@@ -3930,7 +3923,7 @@ function install_teaminvite(jo, bu_filename, iid) {
         return;
     }
     $.each(jsonobject, function(key, val) {
-        if (!key.startsWith("bitrequest_") || no_import_keys.includes(key)) return;
+        if (!key.startsWith("bitrequest_") || no_transfer_keys.includes(key)) return;
         localStorage.setItem(key, JSON.stringify(val));
     });
     if (iid) {

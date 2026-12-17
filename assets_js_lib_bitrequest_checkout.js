@@ -107,8 +107,9 @@ function iframe_loaded() {
 
 // Handles cross-frame communication from the iframe.
 function crossframe(e) {
-    // Check origin to prevent unauthorized messages
-    if (e.origin !== b_url) {
+    // Check origin and sender to prevent unauthorized messages
+    const payment_frame = document.querySelector("#br_framebox iframe");
+    if (e.origin !== b_url || !payment_frame || e.source !== payment_frame.contentWindow) {
         console.warn("Message from untrusted origin:", e.origin);
         return
     }

@@ -3689,8 +3689,8 @@ function recent_requests_list(recent_payments) {
                 eth_layer = payment.eth_layer2,
                 explorer_url = blockexplorer_url(currency, false, is_erc20, tx_source, eth_layer) + wallet_addr;
             request_html += "<li class='rp_li'>" + getcc_icon(coin_id, coin_symbol + "-" + currency, is_erc20) + "<strong style='opacity:0.5'>" + short_date(request_time) + "</strong><br/>\
-            <a href='" + explorer_url + "' target='_blank' class='ref check_recent'>\
-            <span class='select'>" + wallet_addr + "</span> <span class='icon-new-tab'></span></a></li>";
+            <a href='" + escape_attr(explorer_url) + "' target='_blank' class='ref check_recent'>\
+            <span class='select'>" + escape_html(wallet_addr) + "</span> <span class='icon-new-tab'></span></a></li>";
         }
     });
     return request_html;

@@ -363,7 +363,7 @@ function start_google_auth() {
         }
     }
     const consent_param = auth_state.expired == "norefresh" ? "&prompt=consent" : "",
-        oauth_state = sha_sub(String(now_utc()) + generate_random_number(0, 4294967295), 32), // CSRF token, verified on return
+        oauth_state = bytes_to_hex(crypto.getRandomValues(uint_8array(16))), // CSRF token, verified on return
         auth_url = "https://accounts.google.com/o/oauth2/auth?client_id=" + to.ga_id + "&redirect_uri=" + glob_const.redirect_uri + "&response_type=code&scope=" + glob_const.scope + "&access_type=offline&state=" + oauth_state + consent_param;
     br_set_session("oauth_state", oauth_state);
     glob_const.w_loc.href = auth_url;
