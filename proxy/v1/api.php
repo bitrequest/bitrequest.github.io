@@ -1,6 +1,6 @@
 <?php	
 // PROXY
-const VERSION = "0.055";
+const VERSION = "0.056";
 const CACHE_DURATIONS = [
 	"2m" => 6220800,  // 2 months in seconds
 	"1w" => 604800,   // 1 week in seconds
@@ -309,7 +309,7 @@ function curl_get($url, $data, $headers) {
 				curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
 			}
 
-			if ($tls_wildcard) {
+			if ($tls_wildcard && ($hop === 0 || redirect_keeps_auth($url, $current_url))) {
 				curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, 0);
 				curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 0);
 			}

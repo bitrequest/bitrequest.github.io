@@ -50,7 +50,7 @@ location ~ /cache/ {
 * **LND:** host: {REST host}, key: {Invoice Macaroon (hex)}
 * **core-lightning:** host: {API host}, key: 'Invoice Rune'
 * **LNbits:** host: {API host}, key: 'Invoice/read key'
-* **Spark:** key: {Identity key (hex)} — no host required
+* **Spark:** key: {Identity public key (66 hex, compressed)} — no host required. The app takes your Spark address (spark1...) and converts it.
 * **NWC:** key: {NWC connection URI} — no host required
 
 ### Receive-only keys:
@@ -147,7 +147,7 @@ Response:
     "status": "waiting" | "pending" | "paid" | "canceled",
     "rqtype": "local" | "checkout" | "outgoing" | "incoming",
     "proxy": "app.bitrequest.io",
-    "version": "0.041"
+    "version": "0.056"
 }
 ```
 
@@ -179,7 +179,7 @@ Response:
     "txtime": "1647712620000",
     "conf": "1",
     "proxy": "app.bitrequest.io",
-    "version": "0.041",
+    "version": "0.056",
     "request_id": "019c7179-2125-...", // Spark only
     "transfer_id": "019c7179-7892-..." // Spark only (sparkscan.io tx link)
 }

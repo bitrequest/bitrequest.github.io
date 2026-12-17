@@ -63,7 +63,7 @@ $lightning_setup = array(
 		"routes" => []
 	),
 	"spark" => array(
-		"key" => "", // 64 hex chars - identity pubkey
+		"key" => "", // Identity pubkey
 		"routes" => []
 	),
 	"apikey" => "",

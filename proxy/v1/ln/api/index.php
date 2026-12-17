@@ -335,7 +335,7 @@ if (in_array($imp, ["lnd", "lnbits", "core-lightning", "nwc", "spark"])) {
 			
 			if ($invoice) {
 				// Store invoice tracking data if bolt11 is requested
-				if (!empty($pdat["b11"]) && !empty($invoice["bolt11"])) {
+				if ($post_pid && !empty($pdat["b11"]) && !empty($invoice["bolt11"])) {
 					$path = "cache/tx/" . $post_pid;
 					if (file_exists($path)) {
 						$s_content = [
@@ -609,12 +609,12 @@ if (in_array($imp, ["lnd", "lnbits", "core-lightning", "nwc", "spark"])) {
 		if ($imp === "lnbits") {
 			// LNbits implementation
 			$rpcurl = $host . "/api/v1/payments";
-			$pl = ["out" => false];
+			$pl = ["out" => false, "expiry" => (int) $expiry];
 			if ($memo) {
 				$pl["memo"] = $memo;
 			}
 			if ($amount) {
-				$pl["amount"] = intdiv($amount, 1000);
+				$pl["amount"] = intdiv((int) $amount, 1000);
 			}
 			$data = json_encode($pl);
 			$headers = [
@@ -972,7 +972,7 @@ if (in_array($imp, ["lnd", "lnbits", "core-lightning", "nwc", "spark"])) {
 		$inv_txcreated = isset($dat["creation_date"]) ? (int)$dat["creation_date"] * 1000 : 0;
 		$inv_txtime = isset($dat["settle_date"]) ? (int)$dat["settle_date"] * 1000 : 0;
 		$inv_amount = isset($dat["value_msat"]) ? (int)$dat["value_msat"] : 0;
-		$inv_amount_paid = isset($dat["amt_paid"]) ? (int)$dat["amt_paid"] : 0;
+		$inv_amount_paid = isset($dat["amt_paid_msat"]) ? (int)$dat["amt_paid_msat"] : (isset($dat["amt_paid"]) ? (int)$dat["amt_paid"] : 0);
 		$inv_hash = isset($dat["r_hash"]) ? lnd_b64_dec($dat["r_hash"]) : null;
 	
 		return array_merge($base_result, [
