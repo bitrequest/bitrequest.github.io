@@ -2941,32 +2941,33 @@ function apikeys() {
                 "infura": data.infura || ""
             },
             keyph = tl("apikey"),
+            signup = "Sign up",
             content = "\
            <div class='formbox' id='apikeyformbox'>\
                <h2 class='icon-key'>" + tl("apikeys") + "</h2>\
                <div class='popnotify'></div>\
                <div class='popform'>\
-                   <h3>Alchemy</h3>\
+                   <h3>Alchemy<a href='https://auth.alchemy.com/signup/' class='linkcolor'>" + signup + "</a></h3>\
                    <input type='text' value='" + keys.alchemy + "' placeholder='Alchemy " + keyph + "' data-ref='alchemy' data-checkchange='" + keys.alchemy + "' class='ak_input' autocomplete='off' autocapitalize='off' spellcheck='false'/>\
-                   <h3>Bitly</h3>\
+                   <h3>Bitly<a href='https://bitly.com/a/sign_up/' class='linkcolor'>" + signup + "</a></h3>\
                    <input type='text' value='" + keys.bitly + "' placeholder='Bitly access token' data-ref='bitly' data-checkchange='" + keys.bitly + "' class='ak_input' autocomplete='off' autocapitalize='off' spellcheck='false'/>\
-                   <h3>Blockchair</h3>\
+                   <h3>Blockchair<a href='https://blockchair.com/api/' class='linkcolor'>" + signup + "</a></h3>\
                    <input type='text' value='" + keys.blockchair + "' placeholder='Blockchair " + keyph + "' data-ref='blockchair' data-checkchange='" + keys.blockchair + "' class='ak_input' autocomplete='off' autocapitalize='off' spellcheck='false'/>\
-                   <h3>Blockcypher</h3>\
+                   <h3>Blockcypher<a href='https://accounts.blockcypher.com/' class='linkcolor'>" + signup + "</a></h3>\
                    <input type='text' value='" + keys.blockcypher + "' placeholder='Blockcypher " + keyph + "' data-ref='blockcypher' data-checkchange='" + keys.blockcypher + "' class='ak_input' autocomplete='off' autocapitalize='off' spellcheck='false'/>\
-                   <h3>Coinmarketcap</h3>\
+                   <h3>Coinmarketcap<a href='https://pro.coinmarketcap.com/signup/' class='linkcolor'>" + signup + "</a></h3>\
                    <input type='text' value='" + keys.cmc + "' placeholder='Coinmarketcap " + keyph + "' data-ref='coinmarketcap' data-checkchange='" + keys.cmc + "' class='ak_input' autocomplete='off' autocapitalize='off' spellcheck='false'/>\
-                   <h3>Currencylayer</h3>\
+                   <h3>Currencylayer<a href='https://currencylayer.com/signup/' class='linkcolor'>" + signup + "</a></h3>\
                    <input type='text' value='" + keys.currencylayer + "' placeholder='Currencylayer " + keyph + "' data-ref='currencylayer' data-checkchange='" + keys.currencylayer + "' class='ak_input' autocomplete='off' autocapitalize='off' spellcheck='false'/>\
-                   <h3>Etherscan</h3>\
+                   <h3>Etherscan<a href='https://etherscan.io/register/' class='linkcolor'>" + signup + "</a></h3>\
                    <input type='text' value='" + keys.etherscan + "' placeholder='Etherscan " + keyph + "' data-ref='etherscan' data-checkchange='" + keys.etherscan + "' class='ak_input' autocomplete='off' autocapitalize='off' spellcheck='false'/>\
-                   <h3>Ethplorer</h3>\
+                   <h3>Ethplorer<a href='https://ethplorer.io/wallet/' class='linkcolor'>" + signup + "</a></h3>\
                    <input type='text' value='" + keys.ethplorer + "' placeholder='Ethplorer " + keyph + "' data-ref='ethplorer' data-checkchange='" + keys.ethplorer + "' class='ak_input' autocomplete='off' autocapitalize='off' spellcheck='false'/>\
-                   <h3>Exchangeratesapi</h3>\
+                   <h3>Exchangeratesapi<a href='https://exchangeratesapi.io/' class='linkcolor'>" + signup + "</a></h3>\
                    <input type='text' value='" + keys.exchangerates + "' placeholder='Exchangeratesapi " + keyph + "' data-ref='exchangeratesapi' data-checkchange='" + keys.exchangerates + "' class='ak_input' autocomplete='off' autocapitalize='off' spellcheck='false'/>\
-                   <h3>Fixer</h3>\
+                   <h3>Fixer<a href='https://fixer.io/signup/free/' class='linkcolor'>" + signup + "</a></h3>\
                    <input type='text' value='" + keys.fixer + "' placeholder='Fixer " + keyph + "' data-ref='fixer' data-checkchange='" + keys.fixer + "' class='ak_input' autocomplete='off' autocapitalize='off' spellcheck='false'/>\
-                   <h3>Infura</h3>\
+                   <h3>Infura<a href='https://infura.io/register/' class='linkcolor'>" + signup + "</a></h3>\
                    <input type='text' value='" + keys.infura + "' placeholder='Infura Project ID' data-ref='infura' data-checkchange='" + keys.infura + "' class='ak_input' autocomplete='off' autocapitalize='off' spellcheck='false'/>\
                    <input type='submit' class='submit' value='" + tl("okbttn") + "' id='apisubmit'/>\
                </div>\

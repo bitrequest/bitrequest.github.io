@@ -28,9 +28,9 @@ $keys = array(
 	ethplorer: https://ethplorer.io/wallet/
 	blockcypher: https://accounts.blockcypher.com/
 	bitly: https://bitly.com/a/sign_up/
-	blockchair: https://blockchair.com/api
-	currencylayer: https://currencylayer.com/product
-	infura: https://infura.io/register
+	blockchair: https://blockchair.com/api/
+	currencylayer: https://currencylayer.com/signup/
+	infura: https://infura.io/register/
 	exchangeratesapi: https://exchangeratesapi.io/
 	googleauth: https://developers.google.com/
 	alchemy: https://auth.alchemy.com/signup/

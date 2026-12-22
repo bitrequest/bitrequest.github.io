@@ -1342,3 +1342,18 @@ body.seed_dialog #sd_panel {
     margin: 0.8em auto;
     width: fit-content;
 }
+
+#apikeyformbox h3 {
+    display:block;
+    float:left;
+    width:100%;
+}
+
+#apikeyformbox a {
+    display:block;
+    float:right;
+    font-size:0.7em;
+    font-weight:700;
+    padding: 0.5em 0.2em;
+    margin: 0 1em 0 0;
+}
