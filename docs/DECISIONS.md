@@ -231,9 +231,16 @@ same pattern rather than reinventing curve arithmetic per coin.
 
 Transaction scanning is fully client-side: view tag optimization, output
 key verification, RCT amount decryption (`sc_reduce32` for scalar
-reduction), encrypted payment ID decryption. No remote service sees the
-viewkey or the scan results. This is the model considered to have worked
-well and is the template for future privacy-coin integrations.
+reduction), encrypted payment ID decryption. For live POS payments, no
+remote service sees the viewkey or the scan results. This is the model
+considered to have worked well and is the template for future privacy-coin
+integrations.
+
+Shared requests are monitored over a longer timespan by a light wallet
+server (LWS), which receives the address and viewkey. The default is the
+Bitrequest LWS; users can set their own in the Monero settings. A viewkey
+can't spend funds, but it does reveal incoming payments. With "Share
+viewkey" on (off by default), the shared link also contains the viewkey.
 
 **Blocks count as scanned only when every transaction hash in them has been
 processed.** `xmr_indexed.pending` holds a height's hashes while chunks are

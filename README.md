@@ -28,7 +28,7 @@ Integrate crypto checkout into your online store.
 - **Bitcoin** — Including Lightning Network (LND, Core Lightning, LNbits, Spark, NWC, LNURL, Boltcard/NFC)
 - **Ethereum** — L2 networks: Base, Arbitrum, Polygon, BSC, and ERC-20 tokens
 - **Litecoin**
-- **Monero** — Private payments with view-key scanning
+- **Monero** — Private payments with view-key scanning. POS payments are detected on your own device; shared requests use a light wallet server (you can set your own)
 - **Kaspa**
 - **Bitcoin Cash**
 - **Dogecoin**
