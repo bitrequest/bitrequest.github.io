@@ -2904,6 +2904,13 @@ function remove_proxy() {
                 opt.slideUp(500, function() {
                     $(this).remove();
                 });
+                if (thisval === c_proxy()) {
+                    const fallback = glob_const.hosted_proxy.proxy;
+                    set_setting(node, {
+                        "selected": fallback
+                    }, fallback);
+                    $("#proxy_select_input").val(fallback);
+                }
                 set_setting(node, {
                     "custom_proxies": filtered
                 });
@@ -3331,12 +3338,12 @@ function edit_contactform(checkout) {
         <h2 class='icon-sphere'>" + title + "</h2>" + subtitle +
         "<div class='popnotify'></div>\
         <div class='popform'>\
-            <div class='cf_inputwrap empty'><input type='text' value='" + data.name + "' placeholder='" + tl("phname") + "' class='cf_nameinput' autocomplete='off' autocapitalize='off' spellcheck='false'/><span class='required'>*</span></div>\
-            <div class='cf_inputwrap empty'><input type='text' value='" + data.address + "' placeholder='" + tl("phaddress") + "' class='cf_addressinput' autocomplete='off' autocapitalize='off' spellcheck='false'/><span class='required'>*</span></div>\
-            <div class='cf_inputwrap empty'><input type='text' value='" + data.zipcode + "' placeholder='" + tl("phzipcode") + "' class='cf_zipcodeinput' autocomplete='off' autocapitalize='off' spellcheck='false'/><span class='required'>*</span></div>\
-            <div class='cf_inputwrap empty'><input type='text' value='" + data.city + "' placeholder='" + tl("phcity") + "' class='cf_cityinput' autocomplete='off' autocapitalize='off' spellcheck='false'/><span class='required'>*</span></div>\
-            <div class='cf_inputwrap empty'><input type='text' value='" + data.country + "' placeholder='" + tl("phcountry") + "' class='cf_countryinput' autocomplete='off' autocapitalize='off' spellcheck='false'/><span class='required'>*</span></div>\
-            <div class='cf_inputwrap empty'><input type='text' value='" + data.email + "' placeholder='" + tl("phemail") + "' class='cf_emailinput' autocomplete='off' autocapitalize='off' spellcheck='false'/><span class='required'>*</span></div>\
+            <div class='cf_inputwrap empty'><input type='text' value='" + escape_attr(data.name) + "' placeholder='" + tl("phname") + "' class='cf_nameinput' autocomplete='off' autocapitalize='off' spellcheck='false'/><span class='required'>*</span></div>\
+            <div class='cf_inputwrap empty'><input type='text' value='" + escape_attr(data.address) + "' placeholder='" + tl("phaddress") + "' class='cf_addressinput' autocomplete='off' autocapitalize='off' spellcheck='false'/><span class='required'>*</span></div>\
+            <div class='cf_inputwrap empty'><input type='text' value='" + escape_attr(data.zipcode) + "' placeholder='" + tl("phzipcode") + "' class='cf_zipcodeinput' autocomplete='off' autocapitalize='off' spellcheck='false'/><span class='required'>*</span></div>\
+            <div class='cf_inputwrap empty'><input type='text' value='" + escape_attr(data.city) + "' placeholder='" + tl("phcity") + "' class='cf_cityinput' autocomplete='off' autocapitalize='off' spellcheck='false'/><span class='required'>*</span></div>\
+            <div class='cf_inputwrap empty'><input type='text' value='" + escape_attr(data.country) + "' placeholder='" + tl("phcountry") + "' class='cf_countryinput' autocomplete='off' autocapitalize='off' spellcheck='false'/><span class='required'>*</span></div>\
+            <div class='cf_inputwrap empty'><input type='text' value='" + escape_attr(data.email) + "' placeholder='" + tl("phemail") + "' class='cf_emailinput' autocomplete='off' autocapitalize='off' spellcheck='false'/><span class='required'>*</span></div>\
             <input type='submit' class='submit' value='" + tl("okbttn") + "'/>\
         </div>\
     </div>";
@@ -3628,7 +3635,7 @@ function adjust_object(object, seedobj, checked_c) {
             addresses = object[keyval];
         let xpub, xpubid;
         if (seedid && bip32dat.active && bip32dat.xpub) {
-            const root_path = bip32dat.root_path,
+            const root_path = q_obj(object["bitrequest_" + currency + "_settings"], "Xpub.root_path") || bip32dat.root_path,
                 xpubdat = br_xpub_obj(currency, root_path, cc, key);
             xpub = xpubdat.xpub;
             xpubid = xpubdat.xpubid;

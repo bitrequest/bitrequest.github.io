@@ -1523,9 +1523,9 @@ function handle_ln_connect(result, payment) {
 
 // Validates and processes cryptocurrency address QR codes
 function handle_address(result, payment) {
-    const prefix = payment + ":",
-        mid_result = (result.indexOf(prefix) >= 0 && payment !== "kaspa") ? result.split(prefix).pop() : result,
-        end_result = (result.indexOf("?") >= 0) ? mid_result.split("?")[0] : mid_result,
+    const mid_result = payment === "kaspa" ? result : result.replace(new RegExp("^(" + payment + "|ethereum):", "i"), ""),
+        raw_result = mid_result.split("?")[0].replace(/@\d+$/, ""),
+        end_result = /^(BC1|LTC1)[0-9A-Z]+$/.test(raw_result) ? raw_result.toLowerCase() : raw_result,
         is_extended_pub = (end_result.length > 103),
         cleaned_result = (payment === "nimiq") ? end_result.replace(/\s/g, "") : end_result,
         is_valid = is_extended_pub ? check_xpub(end_result, xpub_prefix(payment), payment) : check_address(cleaned_result, payment);
@@ -3601,7 +3601,8 @@ function validate_address(addr_data, view_key) {
 
 // Validates address format against currency regex
 function check_address(address, currency) {
-    const regex = get_coin_config(currency).regex;
+    const config = get_coin_config(currency),
+        regex = config.regex || config.address_regex;
     return regex ? new RegExp(regex).test(address) : false;
 }
 
@@ -3843,7 +3844,7 @@ function edit_request() {
                 <h2 class='icon-pencil'>" + form_header + " " + tl("title") + "</h2>\
                 <div class='popnotify'></div>\
                 <div class='popform'>\
-                    <input type='text' value='" + title_input + "' placeholder='" + tl("title") + "' autocomplete='off' autocapitalize='off' spellcheck='false'/>\
+                    <input type='text' value='" + escape_attr(title_input) + "' placeholder='" + tl("title") + "' autocomplete='off' autocapitalize='off' spellcheck='false'/>\
                     <input type='submit' class='submit' value='" + tl("okbttn") + "' data-requestid='" + request_id + "'/>\
                 </div>\
             </div>";
@@ -4001,7 +4002,7 @@ function get_pdf_url(request_data) {
         is_incoming = requesttype === "incoming",
         is_local = requesttype === "local",
         is_checkout = requesttype === "checkout",
-        request_type = is_incoming ? (is_checkout ? "online purchase" : "incoming") : (is_local ? "point of sale" : "outgoing"),
+        request_type = is_checkout ? "online purchase" : is_incoming ? "incoming" : (is_local ? "point of sale" : "outgoing"),
         decimals = iscrypto ? 6 : 2,
         formatted_amount = trimdecimals(amount, decimals),
         currency_symbol = uoa.toUpperCase(),
@@ -5289,7 +5290,7 @@ function append_request(rd) {
         status_text = !monitored ? "" :
         (status === "new") ? "Waiting for payment" : status,
         source_html = source ?
-        "<span class='src_txt'>" + tl("source") + ": " + escape_html(source) + "</span>" +
+        "<span class='src_txt'>" + tl("source") + ": " + escape_html(truncate_middle(source, 15, 18, 41)) + "</span>" +
         "<span class='icon-wifi-off'></span><span class='icon-connection'></span>" : "",
         crypto_class = iscrypto ? "" : " isfiat",
         archive_btn = showarchive || is_expired ?
@@ -5369,7 +5370,7 @@ function append_request(rd) {
                 <ul class='transactionlist'>\
                     <h2>" + history_text + "</h2>\
                 </ul>\
-                <div class='api_source'>" + truncate_middle(source_html, 15, 18, 41) + "</div>\
+                <div class='api_source'>" + source_html + "</div>\
             </div>\
             <div class='brstatuspanel flex'>\
                 <img src='" + c_icons("confirmed") + "'>\

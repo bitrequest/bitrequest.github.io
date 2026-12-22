@@ -489,7 +489,7 @@ glob_config = {
                 "ccsymbol": "ltc",
                 "cmcid": 2,
                 "urlscheme": btc_urlscheme,
-                "address_regex": "^([LM][a-km-zA-HJ-NP-Z1-9]{26,33}|ltc1[a-zA-HJ-NP-Z0-9]{26,39})$"
+                "address_regex": "^([LM][a-km-zA-HJ-NP-Z1-9]{26,33}|ltc1[a-zA-HJ-NP-Z0-9]{26,59})$"
             },
             "wallets": {
                 "wallet_download_page": "https://litecoin.org",

@@ -457,8 +457,10 @@ function blockchair_tx_poll(rd, api_data, rdo) {
             if (!block_height) return null;
             const tx_data = q_obj(api_result, "data." + rd.txhash);
             if (!tx_data) return null;
+            const eth_call = (tx_data.calls || []).find(c => addr_eq(c.recipient, wallet_address) === true);
+            if (rd.payment === "ethereum" && !eth_call) return null;
             return rd.erc20 ? blockchair_erc20_poll_data(tx_data, rdo.setconfirmations, currency_symbol, block_height, wallet_address, rd.token_contract) :
-                (rd.payment === "ethereum") ? blockchair_eth_scan_data(tx_data.calls[0], rdo.setconfirmations, currency_symbol, block_height) :
+                (rd.payment === "ethereum") ? blockchair_eth_scan_data(eth_call, rdo.setconfirmations, currency_symbol, block_height) :
                 blockchair_scan_data(tx_data, rdo.setconfirmations, currency_symbol, wallet_address, block_height);
         }
     });
@@ -1253,14 +1255,14 @@ function electrum_addr_poll_scan(rd, api_data, rdo, latest_block, script_hash, s
                     return;
                 }
                 if (empty_obj(api_result)) {
-                    glob_let.tx_count = 0;
+                    glob_let.tx_count = [];
                     process_scan_results(rd, api_data, rdo, matched_tx);
                     return;
                 }
-                const glob_tx_count = glob_let.tx_count,
-                    tx_count = api_result.length;
-                if (tx_count > glob_let.tx_count) { // new tx detected
-                    const latest_tx = api_result[0].tx_hash;
+                const seen = glob_let.tx_count,
+                    new_tx = is_array(seen) && api_result.find(tx => !seen.includes(tx.tx_hash));
+                if (new_tx) { // new tx detected
+                    const latest_tx = new_tx.tx_hash;
                     api_proxy({
                             "api": currency,
                             cachetime,
@@ -1282,6 +1284,7 @@ function electrum_addr_poll_scan(rd, api_data, rdo, latest_block, script_hash, s
                                 res = q_obj(tx_result, "result");
                             if (res) {
                                 const parsed_tx = electrum_scan_data(res, rdo.setconfirmations, rd.currencysymbol, script_pub_key, latest_block, latest_tx);
+                                seen.push(latest_tx);
                                 if (parsed_tx.ccval) {
                                     matched_tx = parsed_tx;
                                 }
@@ -1295,8 +1298,8 @@ function electrum_addr_poll_scan(rd, api_data, rdo, latest_block, script_hash, s
                         });
                     return
                 }
-                if (glob_tx_count === 1000000) {
-                    glob_let.tx_count = tx_count;
+                if (!is_array(seen)) {
+                    glob_let.tx_count = api_result.map(tx => tx.tx_hash);
                 }
                 return; // intentional early-return without process_scan_results — see header comment
             }
@@ -1517,6 +1520,10 @@ function infura_txd_rpc(rd, api_data, rdo, contract, chainid) {
                                     return;
                                 }
                             } else {
+                                if (addr_eq(tx_data.to, rd.address) !== true) {
+                                    handle_scan_failure(null, rd, api_data, rdo, network_type);
+                                    return;
+                                }
                                 const eth_data = {
                                     timestamp,
                                     "hash": tx_hash,

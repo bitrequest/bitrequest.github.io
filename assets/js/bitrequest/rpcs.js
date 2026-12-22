@@ -1325,6 +1325,14 @@ function delete_rpc_node() {
                     $(this).remove();
                 });
                 settings_item.data(options_key, filtered_nodes);
+                const selected_key = is_lws ? "lws_selected" : "selected";
+                if (q_obj(settings_item.data(selected_key), "url") === node_url) {
+                    const default_node = clone(q_obj(get_coinsettings(currency_name), (is_lws ? "apis" : glob_let.ap_id) + "." + selected_key)),
+                        display_name = setting_sub_address(default_node.name, default_node.url, default_node.custom);
+                    settings_item.data(selected_key, default_node);
+                    if (!is_lws) settings_item.find("p").text(display_name);
+                    $(is_lws ? "#lws_main_input" : "#rpc_main_input").removeData().data(default_node).val(display_name).attr("data-set", display_name);
+                }
                 notify(tl("rpcnoderemoved"));
                 $(is_lws ? "#lws_url_input" : "#rpc_url_input").val("");
                 save_cc_settings(currency_name, true);

@@ -730,7 +730,11 @@ function fetch_l2_contracts(currency, l2_contacts, callback) {
                         }
                     });
                 }
-            }).always(function() {
+            }).always(function(res, state) {
+                if (state !== "success" && get_next_proxy()) {
+                    fetch_l2_contracts(currency, l2_contacts, callback);
+                    return;
+                }
                 construct_l2_contracts(currency, l2_contacts, contracts, callback);
                 closeloader();
             });
@@ -742,6 +746,14 @@ function fetch_l2_contracts(currency, l2_contacts, callback) {
 
 // Construct l2 contracts
 function construct_l2_contracts(currency, l2_contacts, contracts, callback) {
+    if (empty_obj(contracts)) {
+        const known = (l2_contacts || []).find(item => item.currency === currency)?.contracts,
+            main = currency === "ethereum" ? "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee" : get_coin_config(currency)?.contract;
+        fetch_contracts_callback(callback, known && !empty_obj(known) ? known : {
+            main
+        });
+        return;
+    }
     const timestamp = now_utc(),
         contract_array = (l2_contacts && l2_contacts.length > 25) ? [] : l2_contacts || [], // Restrict contract data size
         contract_item = {
@@ -751,12 +763,7 @@ function construct_l2_contracts(currency, l2_contacts, contracts, callback) {
         },
         new_contract_array = merge_by_key(contract_array, contract_item, "currency");
     br_set_local("eth_l2_contracts", new_contract_array, true);
-    if (!empty_obj(contracts)) {
-        fetch_contracts_callback(callback, contracts);
-        return;
-    }
-    notify("no l2 contracts found");
-    play_audio("funk");
+    fetch_contracts_callback(callback, contracts);
 }
 
 // Fetch l2 contracts from localstorage

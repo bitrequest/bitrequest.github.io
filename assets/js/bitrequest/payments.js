@@ -2028,7 +2028,7 @@ function validate_request_data(lnurl) {
     helper.currencylistitem.data("url", new_url);
     update_request_url(new_url);
     const cc_value = $("#paymentdialogbox .ccpool").attr("data-value");
-    generate_payment_qr(payment, address, cc_value, request_name, request_title);
+    generate_payment_qr(payment, request.xmr_ia || address, cc_value, request_name, request_title);
 }
 
 // Triggers request data validation on form input changes
@@ -2225,12 +2225,12 @@ function pending_request() {
     if (has_available_addresses) {
         address_list = non_pending_addresses.map(function() {
             const address_data = $(this).data();
-            return "<span data-address='" + escape_attr(address_data.address) + "' data-pe='none'>" + address_data.label + " | " + address_data.address + "</span>";
+            return "<span data-address='" + escape_attr(address_data.address) + "' data-pe='none'>" + escape_html(address_data.label + " | " + address_data.address) + "</span>";
         }).get().join("");
         const first_address = non_pending_addresses.first(),
             first_address_data = first_address.data();
         dialog_content = "<h3>" + tl("pickanotheraddress") + "</h3><div class='selectbox'>\
-            <input type='text' value='" + first_address_data.label + " | " + first_address_data.address + "' placeholder='Pick currency' readonly id='selec_address'/>\
+            <input type='text' value='" + escape_attr(first_address_data.label + " | " + first_address_data.address) + "' placeholder='Pick currency' readonly id='selec_address'/>\
             <div class='selectarrows icon-menu2' data-pe='none'></div>\
             <div class='options'>" + address_list + "</div>\
         </div>\
@@ -2335,7 +2335,7 @@ function show_pending_status(payment_request) { // show pending dialog if tx is 
         start_transaction_monitor({
             "txhash": primary_tx_hash,
             "setconfirmations": confirm_threshold,
-            layer2_network
+            "eth_layer2": layer2_network
         }, null, true);
     }
 }
@@ -2497,8 +2497,9 @@ function swap_request_address(picked_address, picked_label) {
         payment = url_params.payment,
         currency = url_params.uoa,
         amount = url_params.amount,
-        current_address = url_params.address;
-    close_socket(current_address).then(() => {
+        current_address = url_params.address,
+        is_evm = payment === "ethereum" || request.erc20;
+    (is_evm ? force_close_socket() : close_socket(current_address)).then(() => {
         init_socket(helper.selected_socket, picked_address);
         const data_param = url_params.d,
             has_data = data_param && data_param.length > 5,
@@ -2898,7 +2899,7 @@ function open_wallet() {
             wallet_ref = is_lightning_url ? "lightning" : currency,
             dialog_content = "<div class='formbox' id='backupformbox'><h2 class='icon-folder-open'>" + tl("havewallet", {
                 "lnd_ref": wallet_ref
-            }) + "</h2><div class='popnotify'></div><div id='backupactions'><a href='" + wallet_url + "' class='customtrigger' id='openwalleturl'>" + tl("yes") + "</a><div id='dw_trigger' class='customtrigger' data-currency='" + wallet_ref + "'>" + tl("no") + "</div></div>";
+            }) + "</h2><div class='popnotify'></div><div id='backupactions'><a href='" + escape_attr(wallet_url) + "' class='customtrigger' id='openwalleturl'>" + tl("yes") + "</a><div id='dw_trigger' class='customtrigger' data-currency='" + wallet_ref + "'>" + tl("no") + "</div></div>";
         popdialog(dialog_content, "triggersubmit");
     });
 }

@@ -288,6 +288,10 @@ if (in_array($imp, ["lnd", "lnbits", "core-lightning", "nwc", "spark"])) {
 			$key = false;
 		}
 
+		if (!$postkey) {
+			unset($_POST["tor_proxy"]);
+		}
+
 		$GLOBALS["trusted_host"] = ($host && $host === ($cred["host"] ?? "")) ? $host : "";
 
 		// Tracking-bound calls may only use the node that was bound to this payment id at put time
